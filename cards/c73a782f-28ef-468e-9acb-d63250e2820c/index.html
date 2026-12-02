@@ -138,6 +138,13 @@ footer.scene-tools{bottom:max(23px,calc(env(safe-area-inset-bottom) + 10px))}
   .letter.scene-tools{top:54%}.letter h1{font-size:clamp(32px,11vh,58px);margin:7px 0 9px}
   .letter-actions{padding-top:2px}.letter .dateline{font-size:14px}footer.scene-tools{bottom:10px}
 }
+
+.music-toggle{width:44px;height:44px;display:inline-grid;place-items:center;padding:0;color:inherit}
+.music-toggle span{position:relative;font:19px/1 Georgia,serif}
+.music-toggle[aria-pressed=false] span::after{content:"";position:absolute;top:48%;left:-3px;right:-3px;height:1px;background:currentColor;transform:rotate(-52deg)}
+#sceneMusic{position:absolute;z-index:2;bottom:max(12px,env(safe-area-inset-bottom));right:var(--margin);color:#eed9b1}
+#gallery .music-toggle{margin-left:auto}
+#wish .music-toggle{position:absolute;right:46px;top:2px;color:#725c3a}
 </style></head>
 <body><article id="static-card" style="position:absolute;z-index:3;inset:0;background:#0b251f;color:#f7e7c6;padding:12vh 9vw;overflow:auto"><small>12 月 3 日</small><h1 style="font-size:3rem">Happy Birthday.</h1><h2>给晓晴的生日贺卡</h2><p style="white-space:pre-line">生日快乐呀！
 
@@ -150,11 +157,13 @@ footer.scene-tools{bottom:max(23px,calc(env(safe-area-inset-bottom) + 10px))}
 <section class="letter scene-tools" aria-label="生日题词"><div class="dateline"><i></i>12 月 3 日</div><h1>Happy<br><em>Birthday</em><span>.</span></h1><div class="letter-actions"><p class="to">To<span>.</span> <b id="recipient"></b></p><button class="openLetter" id="read"><span aria-hidden="true">✉</span> 拆开生日祝福</button></div></section>
 <footer class="scene-tools"><div class="hint" id="hint">上下滑动放大 · 左右转树</div></footer>
 <button id="home" hidden>↶ 回到开场</button>
+<button type="button" id="sceneMusic" class="music-toggle" aria-label="播放背景音乐" title="播放背景音乐" aria-pressed="false"><span aria-hidden="true">♫</span></button>
+<audio id="bgm" preload="none" loop src="./winter-music.mp3"></audio>
 <p id="status" role="status" aria-live="polite" hidden></p>
 <video id="feed" muted playsinline webkit-playsinline x5-playsinline></video>
-<dialog id="wish"><button class="close" aria-label="关闭祝福">×</button><div class="paperDate">12 月 3 日</div><p class="salute"></p><p class="message"></p><p class="sign"></p><div class="seal" aria-hidden="true">✴</div></dialog>
+<dialog id="wish"><button type="button" class="music-toggle" aria-label="播放背景音乐" title="播放背景音乐" aria-pressed="false"><span aria-hidden="true">♫</span></button><button class="close" aria-label="关闭祝福">×</button><div class="paperDate">12 月 3 日</div><p class="salute"></p><p class="message"></p><p class="sign"></p><div class="seal" aria-hidden="true">✴</div></dialog>
 <dialog id="gallery" aria-label="贺卡相册">
-  <div class="album-tools"><button id="albumHome">↶ 回到开场</button><button class="close" aria-label="关闭照片">×</button></div>
+  <div class="album-tools"><button id="albumHome">↶ 回到开场</button><button type="button" class="music-toggle" aria-label="播放背景音乐" title="播放背景音乐" aria-pressed="false"><span aria-hidden="true">♫</span></button><button class="close" aria-label="关闭照片">×</button></div>
   <figure tabindex="-1" autofocus>
     <div class="photo-mount"><img id="full" alt=""></div>
     <figcaption>
@@ -704,6 +713,57 @@ async function toggleCamera(){
 $('camera').onclick=toggleCamera;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&readyToTrack)stopCamera()});
 window.addEventListener('pagehide',stopCamera);
+
+// Keep one player across the scene, album and letter so navigation never restarts a bar.
+const music=$('bgm');
+const musicButtons=document.querySelectorAll('.music-toggle');
+const musicPreference='winter-card:muted:'+location.pathname;
+let musicAllowed=true,startingMusic=false,resumeMusic=false;
+try{musicAllowed=localStorage.getItem(musicPreference)!=='yes'}catch{}
+music.volume=.78;
+function displayMusicState(){
+  const active=!music.paused;
+  for(const control of musicButtons){
+    control.setAttribute('aria-pressed',String(active));
+    control.title=active?'静音':'播放背景音乐';
+    control.setAttribute('aria-label',control.title);
+  }
+}
+function playMusic(explicit=false){
+  if(document.hidden||!musicAllowed||startingMusic||!music.paused)return;
+  startingMusic=true;
+  const result=music.play();
+  if(result&&result.then){
+    result.catch(error=>{
+      if(explicit&&error.name!=='AbortError')announce('音乐暂未播放，请再点一下音符。');
+    }).finally(()=>{startingMusic=false;displayMusicState()});
+  }else{startingMusic=false}
+}
+for(const control of musicButtons){
+  control.addEventListener('click',()=>{
+    musicAllowed=music.paused&&!startingMusic;
+    try{localStorage.setItem(musicPreference,musicAllowed?'no':'yes')}catch{}
+    if(musicAllowed)playMusic(true);else music.pause();
+  });
+}
+function startOnInteraction(event){
+  if(event.target.closest?.('.music-toggle'))return;
+  playMusic();
+}
+for(const type of ['pointerup','touchend','click','keydown']){
+  document.addEventListener(type,startOnInteraction,{capture:true,passive:true});
+}
+music.addEventListener('playing',displayMusicState);
+music.addEventListener('pause',displayMusicState);
+function suspendMusic(){
+  if(!music.paused){resumeMusic=true;music.pause()}
+}
+function restoreMusic(){
+  if(resumeMusic){resumeMusic=false;playMusic()}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendMusic();else restoreMusic()});
+window.addEventListener('pagehide',suspendMusic);
+window.addEventListener('pageshow',restoreMusic);
 
 let selected=0,draftPhotos=[],uploadVersion=0,processing=false;
 function displayCard(){
