@@ -91,7 +91,34 @@ header.scene-tools{top:max(26px,calc(env(safe-area-inset-top) + 10px));border-bo
 #read.openLetter span:first-child{display:inline;margin:0;font:17px Georgia}
 footer.scene-tools{bottom:max(23px,calc(env(safe-area-inset-bottom) + 10px))}
 #hint{font-size:12px;letter-spacing:.08em;color:#d3d2bd}
-#gallery{touch-action:none}
+/* The tools, print mount and folio share a fixed centreline across all photos. */
+#gallery{
+  touch-action:none; width:min(88vw,440px); height:min(84vh,740px); height:min(84dvh,740px);
+  max-height:none; max-width:none; padding:0; overflow:hidden;
+  color:#312f26; border:1px solid #a5926e; border-radius:2px; background:#eee4ce;
+  box-shadow:0 18px 72px #0008;
+}
+#gallery[open]{display:grid;grid-template-rows:44px minmax(0,1fr)}
+#gallery::backdrop{background:#03131cbb}
+.album-tools{display:flex;align-items:center;justify-content:space-between;padding-inline:8px;background:#102b2b;border-bottom:1px solid #bfa274}
+#gallery .album-tools button{position:static;min-width:44px;height:44px;color:#f0e2c2}
+#gallery figure{display:grid;grid-template-rows:minmax(0,1fr) 54px;padding:10px 12px 0}
+#gallery figure:focus{outline:none}
+.photo-mount{position:relative;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;padding:8px;border:1px solid #b5a17c;background:linear-gradient(145deg,#e7d8ba,#f9f2e5 48%,#e4d3b4)}
+.photo-mount::before,.photo-mount::after{content:"";position:absolute;width:15px;height:15px;pointer-events:none;border-color:#846d46;border-style:solid}
+.photo-mount::before{left:3px;top:3px;border-width:1px 0 0 1px}
+.photo-mount::after{right:3px;bottom:3px;border-width:0 1px 1px 0}
+#gallery #full{max-width:100%;max-height:100%;min-height:0;min-width:0;object-fit:contain;width:auto;height:auto;box-shadow:0 1px 5px #3c352b45}
+#gallery figcaption{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:0 2px;color:#584935;position:relative}
+#gallery figcaption::before{content:"";position:absolute;inset-inline:47px;top:50%;height:1px;background:#baa985;pointer-events:none}
+#gallery figcaption button{position:relative;width:44px;height:44px;min-width:0;display:grid;place-items:center;font:20px/1 Georgia,serif}
+#counter{z-index:1;justify-self:center;white-space:pre;text-align:center;background:#eee4ce;padding:0 12px;font:500 14px/22px Menlo,Consolas,monospace;font-variant-numeric:tabular-nums lining-nums;letter-spacing:0}
+#pageNumber,#pageTotal{display:inline-block;width:2ch;text-align:center}
+#full.photo-enter{animation:print-appears .22s ease-out}
+@keyframes print-appears{from{opacity:.6;transform:translateY(3px)}to{opacity:1;transform:none}}
+@media(orientation:landscape) and (max-height:540px){
+  #gallery{height:95vh;height:95dvh}#gallery figure{grid-template-rows:minmax(0,1fr) 44px;padding-top:6px}
+}
 @keyframes letter-arrives{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
 @media(max-width:767px) and (orientation:portrait),(max-width:600px) and (min-height:500px){
   #app{--margin:max(7vw,env(safe-area-inset-left),env(safe-area-inset-right))}
@@ -126,7 +153,17 @@ footer.scene-tools{bottom:max(23px,calc(env(safe-area-inset-bottom) + 10px))}
 <p id="status" role="status" aria-live="polite" hidden></p>
 <video id="feed" muted playsinline webkit-playsinline x5-playsinline></video>
 <dialog id="wish"><button class="close" aria-label="关闭祝福">×</button><div class="paperDate">12 月 3 日</div><p class="salute"></p><p class="message"></p><p class="sign"></p><div class="seal" aria-hidden="true">✴</div></dialog>
-<dialog id="gallery"><button id="albumHome">↶ 回到开场</button><button class="close" aria-label="关闭照片">×</button><figure><img id="full" alt=""><figcaption><button id="prev" aria-label="上一张">←</button><span id="counter"></span><button id="next" aria-label="下一张">→</button></figcaption></figure></dialog>
+<dialog id="gallery" aria-label="贺卡相册">
+  <div class="album-tools"><button id="albumHome">↶ 回到开场</button><button class="close" aria-label="关闭照片">×</button></div>
+  <figure tabindex="-1" autofocus>
+    <div class="photo-mount"><img id="full" alt=""></div>
+    <figcaption>
+      <button id="prev" aria-label="上一张">←</button>
+      <span id="counter" role="status"><span id="pageNumber"></span> / <span id="pageTotal"></span></span>
+      <button id="next" aria-label="下一张">→</button>
+    </figcaption>
+  </figure>
+</dialog>
 <dialog id="editor"><button class="close" aria-label="关闭编辑">×</button><h2>写一张生日贺卡</h2><form id="form"><label>写给<input id="who" required maxlength="40" autocomplete="off"></label><label>祝福<textarea id="words" required rows="3" maxlength="600"></textarea></label><label>落款<input id="from" maxlength="50" autocomplete="off"></label><label>树上的照片<input id="files" type="file" multiple accept="image/*"></label><div id="thumbs"></div><p class="note" id="photoNote">可选 1–12 张照片，重新选择会替换整组。</p><p class="note" id="editStatus" role="status"></p><div class="actions"><button type="submit">预览贺卡</button><button type="button" id="download">导出专属网页 ↓</button></div><p class="note">导出的 HTML 包含这位收件人的照片和手势模型，可用浏览器打开，也可放到 HTTPS 网站分享。</p></form></dialog>
 </template><main id="app"></main>
 <script id="card-data" type="application/json">{"to": "晓晴", "words": "生日快乐呀！\n\n蛋糕上最大的那颗草莓留给你，今天谁都不能跟寿星抢。\n\n新的一岁，希望你能多花些时间做喜欢的事，也常常遇到让你笑出声的小惊喜。现在先闭上眼睛许个愿吧，可以贪心一点，多许一个也没关系。", "photos": ["photo-1.jpeg", "photo-2.jpeg", "photo-3.jpeg", "photo-4.jpeg"], "gift": true, "occasion": "birthday", "dateLabel": "12 月 3 日", "from": "", "focalPoints": [[0.5, 0.38], [0.48, 0.47], [0.55, 0.35], [0.68, 0.42]], "cyclePhotos": true}</script>
@@ -229,6 +266,57 @@ halo.addColorStop(.26,'#ffc263a8');halo.addColorStop(.52,'#eeb15c39');halo.addCo
 bulbCtx.fillStyle=halo;bulbCtx.fillRect(0,0,40,40);
 const snow=Array.from({length:155},()=>({u:rnd(),v:rnd(),depth:rnd(),phase:rnd()*tau}));
 const ground=Array.from({length:480},()=>({a:rnd()*tau,r:.29+.86*Math.sqrt(rnd()),size:.5+rnd()}));
+// Cache the distant star cloud and sky colour. Only the nearer stars pulse per frame.
+const nightPlate=document.createElement('canvas');
+const distantStars=Array.from({length:680},()=>{
+  const u=rnd(),offset=(rnd()+rnd()+rnd()-1.5)*.19;
+  return {u,v:.67-.53*u-.09*Math.sin(u*4.3)+offset,r:.35+rnd()*.65,alpha:.08+rnd()*.30};
+});
+const skyStars=Array.from({length:112},(_,i)=>({
+  u:rnd(),v:rnd(),r:i%8===0?2.8+rnd()*2.7:.6+rnd()*.8,phase:rnd()*tau,rate:.85+rnd()*1.4
+}));
+function paintNightPlate(){
+  nightPlate.width=scene.width;nightPlate.height=scene.height;
+  const g=nightPlate.getContext('2d');
+  g.setTransform(nightPlate.width/width,0,0,nightPlate.height/height,0,0);
+  const sky=g.createLinearGradient(0,0,width*.25,height);
+  sky.addColorStop(0,'#081c29');sky.addColorStop(.54,'#0c302e');sky.addColorStop(1,'#061c1e');
+  g.fillStyle=sky;g.fillRect(0,0,width,height);
+  // Broad, overlapping washes give the sky depth on both sides of the tree.
+  function wash(x,y,rx,ry,angle,color){
+    g.save();g.translate(x*width,y*height);g.rotate(angle);g.scale(rx,ry);
+    const glow=g.createRadialGradient(0,0,0,0,0,1);
+    glow.addColorStop(0,color);glow.addColorStop(1,'rgba(0,0,0,0)');
+    g.fillStyle=glow;g.fillRect(-1,-1,2,2);g.restore();
+  }
+  const tilt=-Math.atan2(height*.48,width);
+  wash(.60,.31,width*.84,height*.15,tilt,'rgba(69,144,145,.42)');
+  wash(.86,.18,width*.41,height*.105,tilt,'rgba(102,126,161,.33)');
+  wash(.18,.57,width*.44,height*.115,tilt,'rgba(80,151,125,.32)');
+  wash(.55,.86,width*.48,height*.19,0,'rgba(45,98,73,.30)');
+  g.fillStyle='#d2e8dc';
+  for(const star of distantStars){
+    g.globalAlpha=star.alpha;g.fillRect(star.u*width,star.v*height,star.r,star.r);
+  }
+  g.globalAlpha=1;
+}
+function drawSky(){
+  ctx.drawImage(nightPlate,0,0,width,height);
+  for(const star of skyStars){
+    const x=star.u*width,y=star.v*height;
+    const pulse=.5+.5*Math.sin(clock*star.rate+star.phase);
+    const strength=.33+.64*pulse;
+    ctx.globalAlpha=strength*(.73+spread*.27);
+    if(star.r>2){
+      const r=star.r*(.64+.56*pulse);
+      ctx.drawImage(bulb,x-r*2.8,y-r*2.8,r*5.6,r*5.6);
+      ctx.fillStyle='#fff0c6';spark(x,y,r*1.18);
+    }else{
+      ctx.fillStyle='#cfe6ea';ctx.fillRect(x,y,star.r,star.r);
+    }
+  }
+  ctx.globalAlpha=1;
+}
 let entranceStart=null,entrance=1;
 function drawAtmosphere(){
   const strength=1-spread;
@@ -270,6 +358,7 @@ function resize(){
     coverX=width*.5;coverTop=(startY+endY)/2-coverH*.51;
   }
   coverW=Math.min(coverH*.414,width*.40);
+  if(width&&height)paintNightPlate();
 
 }
 if(window.ResizeObserver){
@@ -330,9 +419,7 @@ function render(now){
   treeH=coverH+(openH-coverH)*spread;
   treeW=coverW+(Math.min(openH*.414,width*.405)-coverW)*spread;
   topY=coverTop+(height*.50-openH*.52-coverTop)*spread;
-  const bg=ctx.createRadialGradient(cx,topY+treeH*.62,0,cx,topY+treeH*.62,Math.max(height,width)*.76);
-  bg.addColorStop(0,'#163b30');bg.addColorStop(.52,'#0b251f');bg.addColorStop(1,'#091b19');
-  ctx.fillStyle=bg;ctx.fillRect(0,0,width,height);
+  drawSky();
   drawAtmosphere();
   // A band of warm light climbs the frosted branch tips, then rests between passes.
   const lightLevel=1.12-(clock%6.8)*.24;
@@ -641,8 +728,10 @@ function showPhoto(i){
   setSpread(1);
   selected=(i+pictures.length)%pictures.length;
   $('full').src=pictures[selected].url;$('full').alt=(card.photos.length?'贺卡照片':'圣诞插画')+' '+(selected+1);
-  $('counter').textContent=(selected+1)+' / '+pictures.length;
+  $('pageNumber').textContent=selected+1;
+  $('pageTotal').textContent=pictures.length;
   if(!$('gallery').open)$('gallery').showModal();
+  $('home').hidden=true;
   $('full').classList.remove('photo-enter');void $('full').offsetWidth;$('full').classList.add('photo-enter');
 }
 $('home').onclick=returnHome;$('albumHome').onclick=returnHome;
@@ -683,7 +772,7 @@ if(window.PointerEvent){
   gallery.addEventListener('touchend',e=>finishPhoto(e.changedTouches[0].clientX,e.changedTouches[0].clientY));
   gallery.addEventListener('touchcancel',()=>{photoDrag=null});
 }
-gallery.addEventListener('close',()=>{photoDrag=null});
+gallery.addEventListener('close',()=>{photoDrag=null;$('home').hidden=gallery.open||targetSpread<=.025});
 gallery.addEventListener('wheel',e=>wheelStep(e,advance),{passive:false});
 $('full').ondragstart=e=>e.preventDefault();
 document.addEventListener('keydown',e=>{
