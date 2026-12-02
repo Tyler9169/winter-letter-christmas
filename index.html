@@ -39,17 +39,47 @@ footer.scene-tools{bottom:max(16px,env(safe-area-inset-bottom));flex-direction:r
 #status{top:max(65px,calc(env(safe-area-inset-top) + 50px))}
 
 #app.immersed #status{visibility:hidden}
+
+#wish.birthday-letter{border-top:4px solid #9e5142;max-height:86vh;max-height:86dvh}
+.birthday-letter .salute{margin:18px 0 12px;font-size:19px}
+.birthday-letter .message{margin:0;line-height:1.68;font-size:17px}
+.birthday-letter .message strong{display:block;color:#923e33;font:500 28px/1.25 "Songti SC",serif;margin:0 0 20px}
+.birthday-letter .sign:empty{display:none}
+
+header.scene-tools,footer.scene-tools{left:max(4.5%,env(safe-area-inset-left));right:max(4.5%,env(safe-area-inset-right))}
+header.scene-tools{top:max(3.8vh,env(safe-area-inset-top))}
+footer.scene-tools{bottom:max(3.5vh,env(safe-area-inset-bottom))}
+.letter.scene-tools,.border.scene-tools{transition:opacity .16s ease}
+.letter h1{animation:cover-title .55s ease-out both}
+@keyframes cover-title{from{opacity:.82;translate:0 7px}to{opacity:1;translate:0 0}}
+#read.openLetter{border:1px solid #a05246;color:#fff2dc}
+#home,#albumHome{font-size:13px;color:#ebdbbb;min-height:44px;padding:0 12px}
+#home{position:absolute;z-index:2;top:max(12px,env(safe-area-inset-top));left:max(13px,env(safe-area-inset-left));background:#0c251fe8;border-radius:4px}
+#gallery{color:#eadfcb;background:#0b211d;border:1px solid #64745e;padding:40px 9px 5px}
+#albumHome{position:absolute;left:4px;top:0}
+#gallery .close{top:0}
+#gallery figcaption button{height:44px}
+#full{touch-action:none;max-height:75dvh}
+#full.photo-enter{animation:appear .14s ease-out}
+@media(max-width:767px) and (orientation:portrait),(max-width:600px) and (min-height:500px){
+  header.scene-tools{top:max(12px,env(safe-area-inset-top))}
+  footer.scene-tools{bottom:max(12px,env(safe-area-inset-bottom));flex-direction:column-reverse;gap:5px}
+}
+@media(orientation:landscape) and (max-height:540px){footer.scene-tools{bottom:8px}header.scene-tools{top:8px}}
 </style></head>
 <body><article id="static-card" style="position:absolute;z-index:3;inset:0;background:#0b251f;color:#f7e7c6;padding:12vh 9vw;overflow:auto"><small>December 25</small><h1 style="font-size:3rem">Merry Christmas.</h1><h2>给妈妈的圣诞贺卡</h2><p style="white-space:pre-line">妈妈，圣诞快乐。
 
 今年也想把第一句祝福留给你。愿你每天都能睡个好觉，吃到喜欢的菜，出门的时候，正好遇上好天气。</p><p>爱你的孩子</p></article><template id="layout">
-<canvas id="scene" tabindex="0" aria-label="互动粒子树，上滑或右转展开照片，下滑或反转收拢。方向键亦可操作。"></canvas>
-<header class="scene-tools"><div class="dedication"><b id="recipient"></b><span class="dateline">December 25</span></div><nav aria-label="贺卡工具"><button id="edit">定制贺卡</button><button id="camera" aria-pressed="false"><span id="cameraLabel">开启手势</span></button></nav></header>
-<footer class="scene-tools"><span id="hint">上滑展开 · 下滑收拢</span><button id="read">读祝福</button></footer>
+<div class="border scene-tools" aria-hidden="true"></div>
+<canvas tabindex="0" id="scene" aria-label="左右转树，下滑放大，上滑回到开场"></canvas>
+<header class="scene-tools"><div class="brand"><span class="stamp">✴</span>冬夜来信</div><nav aria-label="贺卡工具"><button id="edit">定制贺卡</button><button id="camera" aria-pressed="false"><span aria-hidden="true">◉</span> <span id="cameraLabel">开启手势</span></button></nav></header>
+<section class="letter scene-tools" aria-label="圣诞题词"><div class="dateline"><i></i>December 25</div><h1>Merry<br><em>Christmas</em><span>.</span></h1><p class="to">To<span>.</span> <b id="recipient"></b></p><button class="openLetter" id="read"><span aria-hidden="true">✉</span> 拆开祝福 <span aria-hidden="true">↗</span></button></section>
+<footer class="scene-tools"><div class="hint" id="hint">下滑放大 · 左右转树</div><div class="switch"><button id="gather" aria-pressed="true">聚成树</button><button id="scatter" aria-pressed="false">散开星光</button><button id="album">看相册</button></div></footer>
+<button id="home" hidden>↶ 回到开场</button>
 <p id="status" role="status" aria-live="polite" hidden></p>
 <video id="feed" muted playsinline webkit-playsinline x5-playsinline></video>
 <dialog id="wish"><button class="close" aria-label="关闭祝福">×</button><div class="paperDate">December 25</div><p class="salute"></p><p class="message"></p><p class="sign"></p><div class="seal" aria-hidden="true">✴</div></dialog>
-<dialog id="gallery"><button class="close" aria-label="关闭照片">×</button><figure><img id="full" alt=""><figcaption><button id="prev" aria-label="上一张">←</button><span id="counter"></span><button id="next" aria-label="下一张">→</button></figcaption></figure></dialog>
+<dialog id="gallery"><button id="albumHome">↶ 回到开场</button><button class="close" aria-label="关闭照片">×</button><figure><img id="full" alt=""><figcaption><button id="prev" aria-label="上一张">←</button><span id="counter"></span><button id="next" aria-label="下一张">→</button></figcaption></figure></dialog>
 <dialog id="editor"><button class="close" aria-label="关闭编辑">×</button><h2>写一张圣诞贺卡</h2><form id="form"><label>写给<input id="who" required maxlength="40" autocomplete="off"></label><label>祝福<textarea id="words" required rows="3" maxlength="600"></textarea></label><label>落款<input id="from" maxlength="50" autocomplete="off"></label><label>树上的照片<input id="files" type="file" multiple accept="image/*"></label><div id="thumbs"></div><p class="note" id="photoNote">可选 1–12 张照片，重新选择会替换整组。</p><p class="note" id="editStatus" role="status"></p><div class="actions"><button type="submit">预览贺卡</button><button type="button" id="download">导出专属网页 ↓</button></div><p class="note">导出的 HTML 包含这位收件人的照片和手势模型，可用浏览器打开，也可放到 HTTPS 网站分享。</p></form></dialog>
 </template><main id="app"></main>
 <script id="card-data" type="application/json">{"to": "妈妈", "words": "妈妈，圣诞快乐。\n\n今年也想把第一句祝福留给你。愿你每天都能睡个好觉，吃到喜欢的菜，出门的时候，正好遇上好天气。", "from": "爱你的孩子", "photos": [], "gift": true}</script>
@@ -146,19 +176,28 @@ for(let i=0;i<106;i++){
 const prints=[0,1,2].map(winterPrint);
 let redraw=true;
 let pictures=[],hits=[],angle=.15,spread=0,targetSpread=0,rotation=0,clock=0,prevTime=0,frame=0;
+let coverX=0,coverTop=0,coverH=0,coverW=0;
 let width=0,height=0,treeH=0,treeW=0,cx=0,topY=0,mobile=false;
 function resize(){
   redraw=true;
   width=scene.clientWidth;height=scene.clientHeight;mobile=matchMedia("(max-width: 767px) and (orientation: portrait), (max-width: 600px) and (min-height: 500px)").matches;
   const dpr=Math.min(devicePixelRatio||1,1.75);scene.width=Math.round(width*dpr);scene.height=Math.round(height*dpr);
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  treeH=Math.min(height*.68,width*1.42);
-  treeW=Math.min(treeH*.414,width*.405);
-  cx=width*.5;topY=height*.50-treeH*.52;
+  coverH=Math.min(height*.64,width*.76);coverX=width*.68;
+  coverTop=(height-coverH)*.50;
+  if(mobile){
+    const offset=scene.getBoundingClientRect().top;
+    const startY=document.querySelector('.letter').getBoundingClientRect().bottom-offset+12;
+    const endY=document.querySelector('footer').getBoundingClientRect().top-offset-7;
+    coverH=Math.max(42,Math.min(width*1.14,(endY-startY)/1.26));
+    coverX=width*.5;coverTop=(startY+endY)/2-coverH*.51;
+  }
+  coverW=Math.min(coverH*.414,width*.40);
+
 }
 if(window.ResizeObserver){
   const observer=new ResizeObserver(resize);
-  observer.observe(scene);
+  for(const el of [scene,document.querySelector('.letter'),document.querySelector('footer')])observer.observe(el);
 }
 window.addEventListener('resize',resize);
 resize();
@@ -172,11 +211,11 @@ function place(p){
   const z=Math.cos(p.a+angle);
   const x=Math.sin(p.a+angle)*p.r*treeW;
   const y=topY+(p.t+.073*z*p.r)*treeH;
-  // Unwind the tree into three loosely wound strands instead of random screen noise.
-  const phase=p.t*tau*1.22+Math.floor(p.sz*3)*tau/3+angle+p.sx*.30;
-  const rx=Math.min(width*.38,height*.44)*(.68+.28*p.r);
-  const ex=Math.sin(phase)*rx;
-  const ey=height*(.18+p.t*.64)+Math.cos(phase)*treeH*.10+p.sy*treeH*.035;
+  const twist=angle+p.a+spread*(1-p.t)*3.7;
+  const surface=.28*p.t+.72*p.r;
+  const radius=surface*Math.min(width*.52,treeW*1.40);
+  const ex=Math.sin(twist)*radius;
+  const ey=height*.50+(p.t-.50)*treeH*1.21+Math.cos(twist)*surface*treeH*.08;
   return [cx+x+(ex-x)*spread,y+(ey-y)*spread,z];
 }
 function spark(x,y,r){ctx.beginPath();ctx.moveTo(x,y-r);ctx.quadraticCurveTo(x+r*.12,y-r*.13,x+r*.7,y);ctx.quadraticCurveTo(x+r*.12,y+r*.12,x,y+r);ctx.quadraticCurveTo(x-r*.12,y+r*.12,x-r*.7,y);ctx.quadraticCurveTo(x-r*.12,y-r*.13,x,y-r);ctx.fill()}
@@ -197,14 +236,29 @@ function render(now){
   redraw=false;
   prevTime=now;if(!reduce.matches){clock+=dt;angle+=dt*(.075+spread*.16)}
   angle+=rotation;rotation=0;
-  spread+=reduce.matches?targetSpread-spread:(targetSpread-spread)*(1-Math.exp(-dt*(start?17:7)));
+  const follow=reduce.matches?1:1-Math.exp(-dt*20);
+  spread+=(targetSpread-spread)*follow;
+  if(Math.abs(spread-targetSpread)<.001)spread=targetSpread;
+  const openH=Math.min(height*.68,width*1.42);
+  cx=coverX+(width*.5-coverX)*spread;
+  treeH=coverH+(openH-coverH)*spread;
+  treeW=coverW+(Math.min(openH*.414,width*.405)-coverW)*spread;
+  topY=coverTop+(height*.50-openH*.52-coverTop)*spread;
   const bg=ctx.createRadialGradient(cx,topY+treeH*.62,0,cx,topY+treeH*.62,Math.max(height,width)*.76);
   bg.addColorStop(0,'#163b30');bg.addColorStop(.52,'#0b251f');bg.addColorStop(1,'#091b19');
   ctx.fillStyle=bg;ctx.fillRect(0,0,width,height);
+  if(spread<.97){
+    ctx.fillStyle='#cfdbc6';
+    for(let i=0;i<98;i++){
+      ctx.globalAlpha=(.20+(i%6)*.065)*(1-spread);
+      ctx.fillRect(((i*.618033+.023)%1)*width,((i*.38137+clock*(.002+i%3*.0006))%1)*height,1+i%3*.4,1+i%3*.4);
+    }
+    ctx.globalAlpha=1;
+  }
   for(const cloud of [needles,frost,garland,baubles]){
     const stride=mobile&&cloud===needles?2:1;
     for(let i=0;i<cloud.length;i+=stride){
-      const visibility=1-spread*(i%11===0?.39:.95);
+      const visibility=1-spread*(i%4===0?.04:.27);
       if(visibility<.07)continue;
       const p=cloud[i],[x,y,z]=place(p);
       const s=p.size*Math.max(.79,treeH/505)*(.85+.17*z);
@@ -217,18 +271,22 @@ function render(now){
       }else ctx.fillRect(x,y,s*1.4,s);
     }
   }
-  ctx.globalAlpha=Math.max(0,1-spread*2);if(ctx.globalAlpha>0)drawStar(cx,topY-treeH*.033,Math.max(11,treeH*.036));ctx.globalAlpha=1;
+  ctx.globalAlpha=1;
+  const starY=topY-treeH*.033;
+  const lift=spread*(starY-(height*.50-treeH*.64));
+  if(ctx.globalAlpha>0)drawStar(cx,starY-lift,Math.max(11,treeH*.036));
+  ctx.globalAlpha=1;
   hits=[];
-  for(const {p,x,y,w,h} of photoLayout()){
-    if(!p.img.complete||!p.img.naturalWidth)continue;
-    ctx.save();ctx.translate(x,y);
+  for(const {p,x,y,w,h,opacity=1} of photoLayout()){
+    if(!p.img.complete||!p.img.naturalWidth||opacity<=.001)continue;
+    ctx.save();ctx.globalAlpha=opacity;ctx.translate(x,y);
     ctx.fillStyle='#b89b65';ctx.fillRect(-w/2-1,-h/2-1,w+2,h+2);
     ctx.fillStyle='#f0dfbd';ctx.fillRect(-w/2,-h/2,w,h);
     let sw=p.img.naturalWidth,sh=p.img.naturalHeight;
     const ratio=(w-4)/(h-6);if(sw/sh>ratio)sw=sh*ratio;else sh=sw/ratio;
     const focus=card.focalPoints?.[p.index] || [.5,.45];
     ctx.drawImage(p.img,Math.max(0,Math.min(p.img.naturalWidth-sw,p.img.naturalWidth*focus[0]-sw/2)),Math.max(0,Math.min(p.img.naturalHeight-sh,p.img.naturalHeight*focus[1]-sh/2)),sw,sh,-w/2+2,-h/2+2,w-4,h-6);
-    ctx.restore();hits.push({x,y,w,h,index:p.index});
+    ctx.restore();if(opacity>.35)hits.push({x,y,w,h,index:p.index});
   }
 }
 // Each row has a reserved vertical interval for the entire rotation and transition.
@@ -246,51 +304,84 @@ function photoLayout(){
     const radius=Math.min(cell*.5-w/2-8,
       (treeW/columns)*(.25+.59*(row+.5)/rows)*(1-spread)+cell*.34*spread);
     const rowCenter=(row+.5)-rows/2;
-    const y=height*.51+rowCenter*pitch+depth*pitch*.052;
-    return {p,x:cell*(col+.5)+Math.sin(phase)*radius,y,w,h};
+    const y=topY+treeH*.52+rowCenter*pitch+depth*pitch*.052;
+    const x=cx+cell*(col+.5)-width*.5+Math.sin(phase)*radius;
+    return {p,x:Math.min(width-w/2-4,Math.max(w/2+4,x)),y,w,h};
+
   });
 }
-let toolsOverride=false;
-function revealTools(){toolsOverride=true;$('app').classList.remove('immersed')}
 function setSpread(value){
   targetSpread=Math.max(0,Math.min(1,value));
-  $('app').classList.toggle('immersed',targetSpread>.035&&!toolsOverride);
+  const away=targetSpread>.025;
+  $('app').classList.toggle('immersed',away);
+  $('home').hidden=!away;
+  $('gather').setAttribute('aria-pressed',!away);$('scatter').setAttribute('aria-pressed',away);
   redraw=true;
 }
-function scatter(on){toolsOverride=false;setSpread(on?1:0)}
+function scatter(on){setSpread(on?1:0)}
+function returnHome(){
+  if($('gallery').open)$('gallery').close();
+  start=null;rotation=0;angle=.15;setSpread(0);
+}
+function advance(direction){
+  if(direction<0)returnHome();
+  else if(targetSpread<.95)scatter(true);
+  else showPhoto(0);
+}
 function moveScene(dx,dy){
-  toolsOverride=false;
-  rotation+=dx/Math.max(250,width)*3.1-dy/height*.7;
-  setSpread(targetSpread+dx/Math.min(width*.88,550)-dy/Math.min(height*.45,360));
+  rotation+=dx/Math.max(240,width)*3.5;
+  if(Math.abs(dy)>Math.abs(dx))setSpread(targetSpread+dy/95);
 }
 let start=null;
-function startDrag(x,y){start={x,y,lastX:x,lastY:y,moved:false}}
+function startDrag(x,y){start={x,y,lastX:x,lastY:y,from:targetSpread,moved:false,axis:''}}
 function drag(x,y){
   if(!start)return;
-  if(!start.moved&&Math.hypot(x-start.x,y-start.y)<4)return;
-  start.moved=true;moveScene(x-start.lastX,y-start.lastY);start.lastX=x;start.lastY=y;
+  const dx=x-start.x,dy=y-start.y;
+  if(!start.moved&&Math.hypot(dx,dy)<5)return;
+  if(!start.axis)start.axis=Math.abs(dy)>=Math.abs(dx)?'vertical':'horizontal';
+  start.moved=true;
+  if(start.axis==='horizontal')rotation+=(x-start.lastX)/Math.max(220,width)*3.8;
+  else if(start.from<.95||dy<0)setSpread(start.from+dy/85);
+  start.lastX=x;start.lastY=y;
 }
 function endDrag(x,y){
   if(!start)return;
-  if(!start.moved){
+  drag(x,y);
+  const gesture=start;start=null;
+  if(!gesture.moved){
     const rect=scene.getBoundingClientRect();
     const hit=hits.find(h=>Math.abs(x-rect.left-h.x)<h.w/2+3&&Math.abs(y-rect.top-h.y)<h.h/2+3);
-    if(hit)showPhoto(hit.index);else if(targetSpread>.035){if(toolsOverride){toolsOverride=false;setSpread(targetSpread)}else revealTools()}
+    if(hit)showPhoto(hit.index);
+  }else if(gesture.axis==='vertical'){
+    const delta=y-gesture.y;
+    if(gesture.from>=.95&&delta>=24)showPhoto(0);
+    else setSpread(Math.abs(delta)>=24?(delta>0?1:0):Math.round(gesture.from));
   }
-  start=null;
 }
 if(window.PointerEvent){
   scene.onpointerdown=e=>{if(!e.isPrimary)return;startDrag(e.clientX,e.clientY);scene.setPointerCapture(e.pointerId)};
   scene.onpointermove=e=>{if(e.isPrimary)drag(e.clientX,e.clientY)};
   scene.onpointerup=e=>{if(e.isPrimary)endDrag(e.clientX,e.clientY)};
-  scene.onpointercancel=()=>{start=null};
+  scene.onpointercancel=()=>{if(start)setSpread(Math.round(start.from));start=null};
 }else{
   scene.addEventListener('touchstart',e=>{const t=e.touches[0];startDrag(t.clientX,t.clientY)},{passive:true});
   scene.addEventListener('touchmove',e=>{e.preventDefault();const t=e.touches[0];drag(t.clientX,t.clientY)},{passive:false});
   scene.addEventListener('touchend',e=>{const t=e.changedTouches[0];endDrag(t.clientX,t.clientY)});
   scene.addEventListener('touchcancel',()=>{start=null});
 }
-scene.addEventListener('wheel',e=>{e.preventDefault();moveScene(e.deltaX,-e.deltaY)},{passive:false});
+let wheelTotal=0,wheelUsed=false,wheelEnd;
+function wheelStep(e,step){
+  e.preventDefault();
+  clearTimeout(wheelEnd);
+  wheelEnd=setTimeout(()=>{wheelTotal=0;wheelUsed=false},180);
+  if(wheelUsed)return;
+  wheelTotal+=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?height:1);
+  if(Math.abs(wheelTotal)>=18){wheelUsed=true;step(Math.sign(wheelTotal))}
+}
+scene.addEventListener('wheel',e=>{
+  if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){e.preventDefault();rotation+=e.deltaX*.008}
+  else wheelStep(e,advance);
+},{passive:false});
 
 let detector=null,stream=null,camEpoch=0,camFrame=0,lastDetection=0,lastVideo=-1;
 let candidate='',stable='',since=0,lastPalm=null;
@@ -320,7 +411,7 @@ function stopCamera(){
   if(stream)stream.getTracks().forEach(t=>t.stop());
   stream=null;lastGray=null;readyToTrack=false;$('feed').srcObject=null;lastVideo=-1;lastPalm=null;stable='';candidate='';
   $('cameraLabel').textContent='开启手势';$('camera').setAttribute('aria-pressed','false');
-  $('hint').textContent='上滑展开 · 下滑收拢';$('status').hidden=true;
+  $('hint').textContent='下滑放大 · 左右转树';$('status').hidden=true;
 }
 function gesture(points){
   const dist=(a,b)=>Math.hypot(points[a].x-points[b].x,points[a].y-points[b].y);
@@ -405,7 +496,7 @@ async function toggleCamera(){
     if(epoch!==camEpoch)return;
     readyToTrack=true;
     $('cameraLabel').textContent='关闭手势';
-    $('hint').textContent='手掌上移展开 · 下移收拢';
+    $('hint').textContent='手掌下移放大 · 上移收拢';
     announce('摄像头已开启，试着把手掌向上移动。');
     camFrame=requestAnimationFrame(track);
     if(!detector&&!modelTask)modelTask=makeDetector().then(d=>{detector=d}).catch(()=>{}).finally(()=>{modelTask=null});
@@ -425,7 +516,15 @@ function displayCard(){
   $('recipient').textContent=card.to;document.title='给'+card.to+'的圣诞贺卡';
   $('edit').hidden=card.gift;
   $('wish').querySelector('.salute').textContent='亲爱的'+card.to+'，';
-  $('wish').querySelector('.message').textContent=card.words;
+  const message=$('wish').querySelector('.message');
+  message.textContent=card.words;
+  if(card.cyclePhotos&&card.occasion==='birthday'){
+    $('wish').classList.add('birthday-letter');
+    const [greeting,...body]=card.words.split(/\n\s*\n/);
+    const lead=document.createElement('strong');
+    lead.textContent=greeting;
+    message.replaceChildren(lead,document.createTextNode(body.join('\n\n')));
+  }
   $('wish').querySelector('.sign').textContent=card.from;
   setPictures();
 }
@@ -434,8 +533,11 @@ function showPhoto(i){
   selected=(i+pictures.length)%pictures.length;
   $('full').src=pictures[selected].url;$('full').alt=(card.photos.length?'贺卡照片':'圣诞插画')+' '+(selected+1);
   $('counter').textContent=(selected+1)+' / '+pictures.length;
-  if(!$('gallery').open)$('gallery').showModal()
+  if(!$('gallery').open)$('gallery').showModal();
+  $('full').classList.remove('photo-enter');void $('full').offsetWidth;$('full').classList.add('photo-enter');
 }
+$('home').onclick=returnHome;$('albumHome').onclick=returnHome;
+$('gather').onclick=returnHome;$('scatter').onclick=()=>scatter(true);$('album').onclick=()=>showPhoto(0);
 $('read').onclick=showWish;$('prev').onclick=()=>showPhoto(selected-1);$('next').onclick=()=>showPhoto(selected+1);
 document.querySelectorAll('dialog').forEach(d=>{
   d.querySelector('.close').onclick=()=>d.close();
@@ -448,18 +550,40 @@ document.querySelectorAll('dialog').forEach(d=>{
   d.addEventListener('click',e=>{if(pressedBackdrop&&onBackdrop(e))d.close();pressedBackdrop=false});
   d.addEventListener('close',()=>{pressedBackdrop=false});
 });
-let swipeX=null;
-$('full').onpointerdown=e=>{swipeX=e.clientX;$('full').setPointerCapture(e.pointerId)};
-$('full').onpointerup=e=>{if(swipeX!==null&&Math.abs(e.clientX-swipeX)>35)showPhoto(selected+(e.clientX<swipeX?1:-1));swipeX=null};
+const gallery=$('gallery');
+let photoDrag=null;
+function beginPhoto(x,y){photoDrag={x,y}}
+function finishPhoto(x,y){
+  if(!photoDrag)return;
+  const dx=x-photoDrag.x,dy=y-photoDrag.y;
+  photoDrag=null;
+  const step=Math.abs(dy)>=Math.abs(dx)?dy:-dx;
+  if(Math.abs(step)>=24)showPhoto(selected+Math.sign(step));
+}
+if(window.PointerEvent){
+  gallery.onpointerdown=e=>{
+    if(!e.isPrimary||e.target.closest('button')||e.target===gallery)return;
+    beginPhoto(e.clientX,e.clientY);gallery.setPointerCapture(e.pointerId);
+  };
+  gallery.onpointerup=e=>{if(e.isPrimary)finishPhoto(e.clientX,e.clientY)};
+  gallery.onpointercancel=()=>{photoDrag=null};
+}else{
+  gallery.addEventListener('touchstart',e=>{if(!e.target.closest('button'))beginPhoto(e.touches[0].clientX,e.touches[0].clientY)},{passive:true});
+  gallery.addEventListener('touchend',e=>finishPhoto(e.changedTouches[0].clientX,e.changedTouches[0].clientY));
+  gallery.addEventListener('touchcancel',()=>{photoDrag=null});
+}
+gallery.addEventListener('close',()=>{photoDrag=null});
+gallery.addEventListener('wheel',e=>wheelStep(e,step=>showPhoto(selected+step)),{passive:false});
 $('full').ondragstart=e=>e.preventDefault();
 document.addEventListener('keydown',e=>{
-  if($('gallery').open&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();showPhoto(selected+(e.key==='ArrowLeft'?-1:1));return}
+  const next=e.key==='ArrowDown'||e.key==='ArrowRight';
+  const previous=e.key==='ArrowUp'||e.key==='ArrowLeft';
+  if(gallery.open&&(next||previous)){e.preventDefault();showPhoto(selected+(next?1:-1));return}
   if(document.querySelector('dialog[open]'))return;
-  if(e.key==='Escape'){revealTools();return}
+  if(e.key==='Escape'||e.key==='Home'){returnHome();return}
   if(e.key==='Enter'&&e.target===scene){showPhoto(0);return}
-  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){
-    e.preventDefault();if(e.key==='ArrowUp'||e.key==='ArrowDown')scatter(e.key==='ArrowUp');else moveScene(e.key==='ArrowLeft'?-32:32,0);
-  }
+  if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();advance(e.key==='ArrowDown'?1:-1)}
+  else if(next||previous){e.preventDefault();rotation+=next?.25:-.25}
 });
 function thumbnails(){const tray=$('thumbs');tray.replaceChildren();
   (draftPhotos.length?draftPhotos:prints).forEach(url=>{const img=new Image();img.src=url;img.alt='';tray.append(img)});
@@ -517,7 +641,7 @@ $('download').onclick=()=>{
   card=c;displayCard();$('editStatus').textContent='已生成专属网页，可把下载的 HTML 发给'+c.to+'。';
 };
 displayCard();
-$('hint').textContent='上滑展开 · 下滑收拢';
+$('hint').textContent='下滑放大 · 左右转树';
 frame=requestAnimationFrame(render);
 if(location.hash==='#edit'&&!card.gift)editor();
 
