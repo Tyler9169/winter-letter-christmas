@@ -115,7 +115,9 @@ footer.scene-tools{bottom:max(23px,calc(env(safe-area-inset-bottom) + 10px))}
 #counter{z-index:1;justify-self:center;white-space:pre;text-align:center;background:#eee4ce;padding:0 12px;font:500 14px/22px Menlo,Consolas,monospace;font-variant-numeric:tabular-nums lining-nums;letter-spacing:0}
 #pageNumber,#pageTotal{display:inline-block;width:2ch;text-align:center}
 #full.photo-enter{animation:print-appears .22s ease-out}
-@keyframes print-appears{from{opacity:.6;transform:translateY(3px)}to{opacity:1;transform:none}}
+#scene.scene-arrives{animation:print-appears .24s ease-out}
+.photo-mount{overflow:hidden}
+@keyframes print-appears{from{opacity:.6;transform:translateY(var(--arrival-y,-26px))}to{opacity:1;transform:none}}
 @media(orientation:landscape) and (max-height:540px){
   #gallery{height:95vh;height:95dvh}#gallery figure{grid-template-rows:minmax(0,1fr) 44px;padding-top:6px}
 }
@@ -152,10 +154,10 @@ footer.scene-tools{bottom:max(23px,calc(env(safe-area-inset-bottom) + 10px))}
 
 新的一岁，希望你能多花些时间做喜欢的事，也常常遇到让你笑出声的小惊喜。现在先闭上眼睛许个愿吧，可以贪心一点，多许一个也没关系。</p><p></p></article><template id="layout">
 <div class="border scene-tools" aria-hidden="true"></div>
-<canvas tabindex="0" id="scene" aria-label="上下滑动浏览贺卡，左右滑动旋转圣诞树"></canvas>
+<canvas tabindex="0" id="scene" aria-label="上滑展开，下滑返回，左右滑动旋转圣诞树"></canvas>
 <header class="scene-tools"><div class="brand"><span class="stamp">✴</span>冬夜来信</div><nav aria-label="贺卡工具"><button id="edit">定制贺卡</button><button id="camera" aria-pressed="false"><span class="camera-icon" aria-hidden="true"></span> <span id="cameraLabel">开启手势</span></button></nav></header>
 <section class="letter scene-tools" aria-label="生日题词"><div class="dateline"><i></i>12 月 3 日</div><h1>Happy<br><em>Birthday</em><span>.</span></h1><div class="letter-actions"><p class="to">To<span>.</span> <b id="recipient"></b></p><button class="openLetter" id="read"><span aria-hidden="true">✉</span> 拆开生日祝福</button></div></section>
-<footer class="scene-tools"><div class="hint" id="hint">上下滑动放大 · 左右转树</div></footer>
+<footer class="scene-tools"><div class="hint" id="hint">上滑展开 · 下滑返回 · 左右转树</div></footer>
 <button id="home" hidden>↶ 回到开场</button>
 <button type="button" id="sceneMusic" class="music-toggle" aria-label="播放背景音乐" title="播放背景音乐" aria-pressed="false"><span aria-hidden="true">♫</span></button>
 <audio id="bgm" preload="none" loop src="./winter-music.mp3"></audio>
@@ -382,16 +384,21 @@ function setPictures(){
     return {img,url,...mote(.31+.55*((i*.618)%1),.28+.6*((i*.618)%1),.7+i*2.40,1,''),index:i};
   });
 }
+// A single reversible playhead reaches the crown first and the lowest branches last.
+function branchProgress(t){
+  return Math.min(1,Math.max(0,(spread-.38*t)/.62));
+}
 function place(p){
   const z=Math.cos(p.a+angle);
   const x=Math.sin(p.a+angle)*p.r*treeW;
   const y=topY+(p.t+.073*z*p.r)*treeH;
-  const twist=angle+p.a+spread*(1-p.t)*3.7;
+  const phase=branchProgress(p.t);
+  const twist=angle+p.a+phase*(1-p.t)*3.7;
   const surface=.28*p.t+.72*p.r;
   const radius=surface*Math.min(width*.52,treeW*1.40);
   const ex=Math.sin(twist)*radius;
   const ey=height*.50+(p.t-.50)*treeH*1.21+Math.cos(twist)*surface*treeH*.08;
-  let px=cx+x+(ex-x)*spread,py=y+(ey-y)*spread;
+  let px=cx+x+(ex-x)*phase,py=y+(ey-y)*phase;
   if(entrance<1){
     const remaining=1-Math.min(1,entrance*(1.35-.32*p.sz));
     const offset=remaining*remaining*(1-spread);
@@ -420,7 +427,7 @@ function render(now){
   entrance=reduce.matches?1:Math.min(1,(now-entranceStart)/1450);
   prevTime=now;if(!reduce.matches){clock+=dt;angle+=dt*(.14+spread*.18)}
   angle+=rotation;rotation=0;
-  const follow=reduce.matches?1:1-Math.exp(-dt*20);
+  const follow=reduce.matches?1:1-Math.exp(-dt*(start?24:12));
   spread+=(targetSpread-spread)*follow;
   if(Math.abs(spread-targetSpread)<.001)spread=targetSpread;
   const openH=Math.min(height*.68,width*1.42);
@@ -431,7 +438,8 @@ function render(now){
   drawSky();
   drawAtmosphere();
   // A band of warm light climbs the frosted branch tips, then rests between passes.
-  const lightLevel=1.12-(clock%6.8)*.24;
+  const travelling=spread>.008&&spread<.992;
+  const lightLevel=travelling?spread:1.12-(clock%6.8)*.24;
   for(const cloud of [needles,frost,garland,baubles]){
     for(let i=0;i<cloud.length;i++){
       const visibility=1-spread*(i%4===0?.04:.27);
@@ -505,34 +513,38 @@ function setSpread(value){
   $('home').hidden=!away;
   redraw=true;
 }
-// The first swipe chooses which physical direction advances this visit.
-let routeSign=0;
 function scatter(on){
-  if(!on){returnHome();return}
-  if(!routeSign)routeSign=-1;
-  setSpread(1);
+  if(on)setSpread(1);else returnHome();
+}
+function revealScene(step){
+  const el=$('scene');
+  el.style.setProperty('--arrival-y',step>0?'-28px':'28px');
+  el.classList.remove('scene-arrives');void el.offsetWidth;el.classList.add('scene-arrives');
 }
 function returnHome(){
   if($('gallery').open)$('gallery').close();
-  start=null;routeSign=0;rotation=0;angle=.15;setSpread(0);
+  start=null;rotation=0;angle=.15;setSpread(0);
 }
 function currentStage(){
   return $('gallery').open?selected+2:Math.round(targetSpread);
 }
-function advance(direction,stage=currentStage()){
-  if(stage===0){routeSign=direction;setSpread(1);return}
-  if(!routeSign)routeSign=direction;
-  const next=stage+(direction===routeSign?1:-1);
-  if(next<=0||next>=pictures.length+2){returnHome();return}
+// All callers pass timeline steps: positive advances, negative rewinds.
+function advance(step,stage=currentStage()){
+  if(stage===0&&step<0){setSpread(0);return}
+  const next=stage+step;
+  if(next<=0||next>=pictures.length+2){
+    if($('gallery').open)revealScene(step);
+    returnHome();return;
+  }
   if(next===1){
-    if($('gallery').open)$('gallery').close();
+    if($('gallery').open){$('gallery').close();revealScene(step)}
     setSpread(1);return;
   }
-  showPhoto(next-2);
+  showPhoto(next-2,step);
 }
 function moveScene(dx,dy){
   rotation+=dx/Math.max(240,width)*3.5;
-  if(Math.abs(dy)>Math.abs(dx))setSpread(targetSpread+dy/95);
+  if(Math.abs(dy)>Math.abs(dx))setSpread(targetSpread-dy/95);
 }
 let start=null;
 function startDrag(x,y){start={x,y,lastX:x,lastY:y,from:currentStage(),moved:false,axis:''}}
@@ -543,8 +555,7 @@ function drag(x,y){
   if(!start.axis)start.axis=Math.abs(dy)>=Math.abs(dx)?'vertical':'horizontal';
   start.moved=true;
   if(start.axis==='horizontal')rotation+=(x-start.lastX)/Math.max(220,width)*3.8;
-  else if(start.from===0)setSpread(Math.abs(dy)/72);
-  else if(start.from===1)setSpread(1+(routeSign||Math.sign(dy))*dy/72);
+  else setSpread(start.from-dy/72);
   start.lastX=x;start.lastY=y;
 }
 function endDrag(x,y){
@@ -557,7 +568,7 @@ function endDrag(x,y){
     if(hit)showPhoto(hit.index);
   }else if(gesture.axis==='vertical'){
     const delta=y-gesture.y;
-    if(Math.abs(delta)>=24)advance(Math.sign(delta),gesture.from);
+    if(Math.abs(delta)>=24)advance(-Math.sign(delta),gesture.from);
     else setSpread(gesture.from);
   }
 }
@@ -614,7 +625,7 @@ function stopCamera(){
   if(stream)stream.getTracks().forEach(t=>t.stop());
   stream=null;lastGray=null;readyToTrack=false;$('feed').srcObject=null;lastVideo=-1;lastPalm=null;stable='';candidate='';
   $('cameraLabel').textContent='开启手势';$('camera').setAttribute('aria-pressed','false');
-  $('hint').textContent='上下滑动放大 · 左右转树';$('status').hidden=true;
+  $('hint').textContent='上滑展开 · 下滑返回 · 左右转树';$('status').hidden=true;
 }
 function gesture(points){
   const dist=(a,b)=>Math.hypot(points[a].x-points[b].x,points[a].y-points[b].y);
@@ -699,7 +710,7 @@ async function toggleCamera(){
     if(epoch!==camEpoch)return;
     readyToTrack=true;
     $('cameraLabel').textContent='关闭手势';
-    $('hint').textContent='手掌下移放大 · 上移收拢';
+    $('hint').textContent='手掌上移放大 · 下移收拢';
     announce('摄像头已开启，试着把手掌向上移动。');
     camFrame=requestAnimationFrame(track);
     if(!detector&&!modelTask)modelTask=makeDetector().then(d=>{detector=d}).catch(()=>{}).finally(()=>{modelTask=null});
@@ -783,8 +794,8 @@ function displayCard(){
   setPictures();
 }
 function showWish(){if(!document.querySelector('dialog[open]'))$('wish').showModal()}
-function showPhoto(i){
-  if(!routeSign)routeSign=-1;
+function showPhoto(i,step=1){
+  $('full').style.setProperty('--arrival-y',step>0?'-26px':'26px');
   setSpread(1);
   selected=(i+pictures.length)%pictures.length;
   $('full').src=pictures[selected].url;$('full').alt=(card.photos.length?'贺卡照片':'圣诞插画')+' '+(selected+1);
@@ -795,7 +806,7 @@ function showPhoto(i){
   $('full').classList.remove('photo-enter');void $('full').offsetWidth;$('full').classList.add('photo-enter');
 }
 $('home').onclick=returnHome;$('albumHome').onclick=returnHome;
-$('read').onclick=showWish;$('prev').onclick=()=>advance(-routeSign);$('next').onclick=()=>advance(routeSign);
+$('read').onclick=showWish;$('prev').onclick=()=>advance(-1);$('next').onclick=()=>advance(1);
 document.querySelectorAll('dialog').forEach(d=>{
   d.querySelector('.close').onclick=()=>d.close();
   let backdropStart=null;
@@ -813,26 +824,37 @@ document.querySelectorAll('dialog').forEach(d=>{
 const gallery=$('gallery');
 let photoDrag=null;
 function beginPhoto(x,y){photoDrag={x,y}}
+function movePhoto(x,y){
+  if(!photoDrag||reduce.matches)return;
+  const dy=y-photoDrag.y,dx=x-photoDrag.x;
+  const shift=Math.abs(dy)>=Math.abs(dx)?Math.max(-23,Math.min(23,-dy*.38)):0;
+  $('full').style.transform='translateY('+shift+'px)';
+}
+function clearPhotoDrag(){
+  photoDrag=null;$('full').style.removeProperty('transform');
+}
 function finishPhoto(x,y){
   if(!photoDrag)return;
   const dx=x-photoDrag.x,dy=y-photoDrag.y;
-  photoDrag=null;
+  clearPhotoDrag();
   if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
-  advance(Math.abs(dy)>=Math.abs(dx)?Math.sign(dy):-Math.sign(dx)*routeSign);
+  advance(-Math.sign(Math.abs(dy)>=Math.abs(dx)?dy:dx));
 }
 if(window.PointerEvent){
   gallery.onpointerdown=e=>{
     if(!e.isPrimary||e.target.closest('button'))return;
     beginPhoto(e.clientX,e.clientY);gallery.setPointerCapture(e.pointerId);
   };
+  gallery.onpointermove=e=>{if(e.isPrimary)movePhoto(e.clientX,e.clientY)};
   gallery.onpointerup=e=>{if(e.isPrimary)finishPhoto(e.clientX,e.clientY)};
-  gallery.onpointercancel=()=>{photoDrag=null};
+  gallery.onpointercancel=clearPhotoDrag;
 }else{
   gallery.addEventListener('touchstart',e=>{if(!e.target.closest('button'))beginPhoto(e.touches[0].clientX,e.touches[0].clientY)},{passive:true});
+  gallery.addEventListener('touchmove',e=>movePhoto(e.touches[0].clientX,e.touches[0].clientY),{passive:true});
   gallery.addEventListener('touchend',e=>finishPhoto(e.changedTouches[0].clientX,e.changedTouches[0].clientY));
-  gallery.addEventListener('touchcancel',()=>{photoDrag=null});
+  gallery.addEventListener('touchcancel',clearPhotoDrag);
 }
-gallery.addEventListener('close',()=>{photoDrag=null;$('home').hidden=gallery.open||targetSpread<=.025});
+gallery.addEventListener('close',()=>{clearPhotoDrag();$('home').hidden=gallery.open||targetSpread<=.025});
 gallery.addEventListener('wheel',e=>wheelStep(e,advance),{passive:false});
 $('full').ondragstart=e=>e.preventDefault();
 document.addEventListener('keydown',e=>{
@@ -841,12 +863,12 @@ document.addEventListener('keydown',e=>{
   if(gallery.open&&e.key==='Home'){e.preventDefault();returnHome();return}
   if(gallery.open&&(next||previous)){
     e.preventDefault();
-    advance(e.key==='ArrowUp'?-1:e.key==='ArrowDown'?1:(next?1:-1)*routeSign);return;
+    advance(e.key==='ArrowUp'||e.key==='ArrowRight'?1:-1);return;
   }
   if(document.querySelector('dialog[open]'))return;
   if(e.key==='Escape'||e.key==='Home'){returnHome();return}
   if(e.key==='Enter'&&e.target===scene){showPhoto(0);return}
-  if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();advance(e.key==='ArrowDown'?1:-1)}
+  if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();advance(e.key==='ArrowUp'?1:-1)}
   else if(next||previous){e.preventDefault();rotation+=next?.25:-.25}
 });
 function thumbnails(){const tray=$('thumbs');tray.replaceChildren();
