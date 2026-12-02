@@ -83,7 +83,7 @@ header.scene-tools{top:max(26px,calc(env(safe-area-inset-top) + 10px));border-bo
 .dateline i{width:28px}
 .letter h1{font:400 clamp(62px,7.9vw,144px)/.96 Baskerville,"Times New Roman",serif;letter-spacing:-.045em;margin:24px 0 30px;animation:letter-arrives .75s cubic-bezier(.2,.75,.3,1) both}
 .letter h1 em{color:var(--letter-gold);font-weight:400}
-.letter-actions{display:flex;align-items:center;justify-content:space-between;gap:16px;width:min(100%,310px);padding-top:12px;border-top:1px solid #bfa87c78}
+.letter-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 16px;width:min(100%,310px);padding-top:12px;border-top:1px solid #bfa87c78}
 .letter .to{display:block;min-height:0;max-width:none;font:italic 18px/1.4 Georgia,serif;margin:0}
 .to b{margin-left:5px}
 #read.openLetter{position:static;flex:none;background:transparent;color:#f6e7c9;border:0;padding:0 0 0 6px;text-decoration:underline;text-underline-offset:6px;text-decoration-color:#a48c63}
@@ -144,7 +144,12 @@ footer.scene-tools{bottom:max(23px,calc(env(safe-area-inset-bottom) + 10px))}
 .music-toggle{width:44px;height:44px;display:inline-grid;place-items:center;padding:0;color:inherit}
 .music-toggle span{position:relative;font:19px/1 Georgia,serif}
 .music-toggle[aria-pressed=false] span::after{content:"";position:absolute;top:48%;left:-3px;right:-3px;height:1px;background:currentColor;transform:rotate(-52deg)}
-#sceneMusic{position:absolute;z-index:2;bottom:max(12px,env(safe-area-inset-bottom));right:var(--margin);color:#eed9b1}
+#sceneMusic{grid-column:2;justify-self:end;width:auto;display:inline-flex;align-items:center;gap:8px;pointer-events:auto;color:#f4dfb2}
+#sceneMusic .music-state{font:500 14px/1.4 var(--chinese);letter-spacing:.045em}
+#sceneMusic span{display:inline-grid;place-items:center;width:25px;height:25px;border:1px solid #c4a56d;border-radius:50%;font-size:15px}
+#sceneMusic[aria-pressed=false] span::after{left:3px;right:3px}
+#treeMusic{display:none;position:absolute;z-index:2;top:max(12px,env(safe-area-inset-top));right:max(13px,env(safe-area-inset-right));color:#eed9b1;background:#0c251fe8;border-radius:4px}
+#app.immersed #treeMusic{display:inline-grid}
 #gallery .music-toggle{margin-left:auto}
 #wish .music-toggle{position:absolute;right:46px;top:2px;color:#725c3a}
 </style></head>
@@ -156,16 +161,16 @@ footer.scene-tools{bottom:max(23px,calc(env(safe-area-inset-bottom) + 10px))}
 <div class="border scene-tools" aria-hidden="true"></div>
 <canvas tabindex="0" id="scene" aria-label="上滑展开，下滑返回，左右滑动旋转圣诞树"></canvas>
 <header class="scene-tools"><div class="brand"><span class="stamp">✴</span>冬夜来信</div><nav aria-label="贺卡工具"><button id="edit">定制贺卡</button><button id="camera" aria-pressed="false"><span class="camera-icon" aria-hidden="true"></span> <span id="cameraLabel">开启手势</span></button></nav></header>
-<section class="letter scene-tools" aria-label="生日题词"><div class="dateline"><i></i>12 月 3 日</div><h1>Happy<br><em>Birthday</em><span>.</span></h1><div class="letter-actions"><p class="to">To<span>.</span> <b id="recipient"></b></p><button class="openLetter" id="read"><span aria-hidden="true">✉</span> 拆开生日祝福</button></div></section>
+<section class="letter scene-tools" aria-label="生日题词"><div class="dateline"><i></i>12 月 3 日</div><h1>Happy<br><em>Birthday</em><span>.</span></h1><div class="letter-actions"><p class="to">To<span>.</span> <b id="recipient"></b></p><button class="openLetter" id="read"><span aria-hidden="true">✉</span> 拆开生日祝福</button><button type="button" id="sceneMusic" class="music-toggle" aria-label="背景音乐" title="关闭背景音乐" aria-pressed="true"><span aria-hidden="true">♫</span><b class="music-state">音乐已开启</b></button></div></section>
 <footer class="scene-tools"><div class="hint" id="hint">上滑展开 · 下滑返回 · 左右转树</div></footer>
 <button id="home" hidden>↶ 回到开场</button>
-<button type="button" id="sceneMusic" class="music-toggle" aria-label="播放背景音乐" title="播放背景音乐" aria-pressed="false"><span aria-hidden="true">♫</span></button>
+<button type="button" id="treeMusic" class="music-toggle" aria-label="背景音乐" title="关闭背景音乐" aria-pressed="true"><span aria-hidden="true">♫</span></button>
 <audio id="bgm" preload="none" loop src="./winter-music.mp3"></audio>
 <p id="status" role="status" aria-live="polite" hidden></p>
 <video id="feed" muted playsinline webkit-playsinline x5-playsinline></video>
-<dialog id="wish"><button type="button" class="music-toggle" aria-label="播放背景音乐" title="播放背景音乐" aria-pressed="false"><span aria-hidden="true">♫</span></button><button class="close" aria-label="关闭祝福">×</button><div class="paperDate">12 月 3 日</div><p class="salute"></p><p class="message"></p><p class="sign"></p><div class="seal" aria-hidden="true">✴</div></dialog>
+<dialog id="wish"><button type="button" class="music-toggle" aria-label="背景音乐" title="关闭背景音乐" aria-pressed="true"><span aria-hidden="true">♫</span></button><button class="close" aria-label="关闭祝福">×</button><div class="paperDate">12 月 3 日</div><p class="salute"></p><p class="message"></p><p class="sign"></p><div class="seal" aria-hidden="true">✴</div></dialog>
 <dialog id="gallery" aria-label="贺卡相册">
-  <div class="album-tools"><button id="albumHome">↶ 回到开场</button><button type="button" class="music-toggle" aria-label="播放背景音乐" title="播放背景音乐" aria-pressed="false"><span aria-hidden="true">♫</span></button><button class="close" aria-label="关闭照片">×</button></div>
+  <div class="album-tools"><button id="albumHome">↶ 回到开场</button><button type="button" class="music-toggle" aria-label="背景音乐" title="关闭背景音乐" aria-pressed="true"><span aria-hidden="true">♫</span></button><button class="close" aria-label="关闭照片">×</button></div>
   <figure tabindex="-1" autofocus>
     <div class="photo-mount"><img id="full" alt=""></div>
     <figcaption>
@@ -733,12 +738,12 @@ let musicAllowed=true,startingMusic=false,resumeMusic=false;
 try{musicAllowed=localStorage.getItem(musicPreference)!=='yes'}catch{}
 music.volume=.78;
 function displayMusicState(){
-  const active=!music.paused;
+  // This switch represents the listener’s choice, including before mobile audio unlocks.
   for(const control of musicButtons){
-    control.setAttribute('aria-pressed',String(active));
-    control.title=active?'静音':'播放背景音乐';
-    control.setAttribute('aria-label',control.title);
+    control.setAttribute('aria-pressed',String(musicAllowed));
+    control.title=musicAllowed?'关闭背景音乐':'开启背景音乐';
   }
+  $('sceneMusic').querySelector('.music-state').textContent=musicAllowed?'音乐已开启':'音乐已关闭';
 }
 function playMusic(explicit=false){
   if(document.hidden||!musicAllowed||startingMusic||!music.paused)return;
@@ -752,7 +757,8 @@ function playMusic(explicit=false){
 }
 for(const control of musicButtons){
   control.addEventListener('click',()=>{
-    musicAllowed=music.paused&&!startingMusic;
+    musicAllowed=!musicAllowed;
+    displayMusicState();
     try{localStorage.setItem(musicPreference,musicAllowed?'no':'yes')}catch{}
     if(musicAllowed)playMusic(true);else music.pause();
   });
@@ -764,8 +770,8 @@ function startOnInteraction(event){
 for(const type of ['pointerup','touchend','click','keydown']){
   document.addEventListener(type,startOnInteraction,{capture:true,passive:true});
 }
-music.addEventListener('playing',displayMusicState);
-music.addEventListener('pause',displayMusicState);
+displayMusicState();
+playMusic();
 function suspendMusic(){
   if(!music.paused){resumeMusic=true;music.pause()}
 }
