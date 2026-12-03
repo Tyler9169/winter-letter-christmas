@@ -204,6 +204,128 @@ for(const dialog of document.querySelectorAll('dialog')){
   dialog.close=function(){this.removeAttribute('open');this.dispatchEvent(new Event('close'))};
 }
 
+// Distant land and aurora are painted once per viewport, behind the live star field.
+function paintWinterLandscape(g,w,h){
+  let seed=81327;
+  function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+  g.save();
+  g.globalCompositeOperation='screen';
+  for(let band=0;band<2;band++){
+    const step=Math.max(1.5,w/610);
+    for(let x=0;x<w;x+=step){
+      const u=x/w,fold=Math.sin(u*9.2+band*.8)+.37*Math.sin(u*17.6+.6);
+      const edge=h*(.19+.11*band+.069*fold-.058*u);
+      const lift=h*(.054+.046*(1+Math.sin(u*13+band))+.012*Math.sin(u*31+band)+.004*random());
+      const glow=g.createLinearGradient(0,edge-lift,0,edge+lift*.19);
+      glow.addColorStop(0,'rgba(68,124,176,0)');glow.addColorStop(.52,'rgba(76,170,160,.035)');
+      glow.addColorStop(.81,band?'rgba(114,201,176,.19)':'rgba(71,211,166,.31)');
+      glow.addColorStop(.90,'rgba(104,222,181,.15)');glow.addColorStop(1,'rgba(86,187,167,0)');
+      g.fillStyle=glow;g.fillRect(x,edge-lift,step+.03,lift*1.19);
+    }
+  }
+  g.globalCompositeOperation='source-over';
+  // Midpoint displacement keeps neighbouring peaks on one continuous horizon.
+  for(let layer=0;layer<3;layer++){
+    const horizon=h*(.72+layer*.061),relief=Math.min(w*.125,h*.10)*(1-.13*layer);
+    let ridge=[.44+random()*.3,.38+random()*.4],roughness=.95;
+    for(let pass=0;pass<9;pass++){
+      const finer=[ridge[0]];
+      for(let i=1;i<ridge.length;i++)finer.push((ridge[i]+ridge[i-1])*.5+(random()-.50)*roughness,ridge[i]);
+      ridge=finer;roughness*=.54;
+    }
+    const pts=ridge.map((v,i)=>[w*i/(ridge.length-1),horizon-relief*(v+.16*Math.sin(i/49+layer)+.40*Math.abs(Math.sin(i/51+.9*layer)))]);
+    const colors=[['#526c7c','#19343f'],['#395460','#19393f'],['#23434b','#102c31']][layer];
+    const slope=g.createLinearGradient(0,horizon-relief,0,horizon+h*.08);
+    slope.addColorStop(0,colors[0]);slope.addColorStop(1,colors[1]);
+    g.fillStyle=slope;g.beginPath();g.moveTo(0,h);for(const [x,y] of pts)g.lineTo(x,y);
+    g.lineTo(w,h);g.closePath();g.fill();
+    for(let i=4;i<pts.length-6;i+=3){
+      const [x,y]=pts[i],next=pts[i+3];
+      const slope=(next[1]-y)/(next[0]-x);
+      const run=relief*(.09+.32*Math.min(1,Math.abs(slope)));
+      const shade=g.createLinearGradient(0,y,0,y+run);
+      shade.addColorStop(0,slope<0?'rgba(177,204,212,.19)':'rgba(8,28,38,.17)');
+      shade.addColorStop(1,'rgba(60,89,99,0)');
+      g.fillStyle=shade;g.beginPath();g.moveTo(x,y);g.lineTo(...next);
+      g.lineTo(next[0]-run*.36,next[1]+run);g.lineTo(x-run*.44,y+run);g.fill();
+    }
+    for(let i=1;i<pts.length-1;i++){
+      const [x,y]=pts[i],prev=pts[i-1],next=pts[i+1];
+      const exposure=Math.min(1,Math.max(0,(prev[1]-y)/(x-prev[0]+.001)));
+      if(exposure<.08)continue;
+      const snow=relief*(.04+.19*exposure)*(.45+.55*random());
+      g.fillStyle='rgba(192,215,222,'+(.06+exposure*.17)*(1-layer*.23)+')';
+      g.beginPath();g.moveTo(prev[0],prev[1]);g.lineTo(next[0],next[1]);g.lineTo(x-snow*.49,y+snow);g.fill();
+    }
+    const mist=g.createLinearGradient(0,horizon-h*.015,0,horizon+h*.06);
+    mist.addColorStop(0,'rgba(103,141,149,0)');mist.addColorStop(.45,'rgba(103,141,149,.085)');mist.addColorStop(1,'rgba(103,141,149,0)');
+    g.fillStyle=mist;g.fillRect(0,horizon-h*.015,w,h*.075);
+  }
+  // Two irregular tree lines catch the blue light at the edge of the snowfield.
+  for(let layer=0;layer<2;layer++){
+    const spacing=Math.max(3,w/(140-layer*36));
+    for(let x=-6;x<w+8;x+=spacing*(.7+.6*random())){
+      const y=h*(.80+layer*.055+.021*Math.sin(x/w*9+layer));
+      const size=h*(.010+.036*random())*(1+.34*layer);
+      g.fillStyle=layer?'#102d31':'#1a383f';g.beginPath();
+      g.moveTo(x,y-size);for(const side of [1,-1]){
+        for(let j=0;j<4;j++){
+          const k=side===1?j+1:4-j,extent=size*(.045+.047*k)*side;
+          g.lineTo(x+extent,y-size+k*size*.24);g.lineTo(x+extent*.58,y-size+k*size*.22);
+        }
+        if(side===1)g.lineTo(x,y);
+      }
+      g.closePath();g.fill();
+    }
+  }
+  g.restore();
+}
+// Original side-profile silhouettes. Reins, antlers, runners and scarf remain distinct at phone size.
+function drawSantaFlight(){
+  if(reduce.matches)return;
+  const flight=(clock+27)%32-0.001;
+  if(flight>=6.2||flight<0)return;
+  const u=flight/6.2,scale=Math.min(1.32,Math.max(.64,width/585));
+  const x=-85*scale+(width+174*scale)*u;
+  const arc=Math.sin(Math.PI*u);
+  const coverLane=mobile?coverTop-coverH*.055+10*(1-arc):height*(.30-.095*arc);
+  const openLane=height*(.22-.085*arc);
+  const y=coverLane+(openLane-coverLane)*spread;
+  ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.rotate(-.08*Math.cos(Math.PI*u));
+  ctx.globalAlpha=Math.min(1,u*12,(1-u)*12);
+  const glow=ctx.createLinearGradient(-156,0,-24,0);
+  glow.addColorStop(0,'#ffdf9b00');glow.addColorStop(1,'#ffd79a9c');
+  ctx.strokeStyle=glow;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-158,15);ctx.quadraticCurveTo(-86,8,-20,5);ctx.stroke();
+  for(let i=0;i<27;i++){
+    const f=(i/27+clock*.22)%1;ctx.fillStyle='rgba(255,228,170,'+(.72*(1-f))+')';
+    spark(-25-127*f,6+f*(13+6*Math.sin(i*4.3+clock*2)),.65+(1-f)*1.1);
+  }
+  function oval(x,y,a,b,c,r=0){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,a,b,r,0,tau);ctx.fill()}
+  function shape(d,color){ctx.fillStyle=color;ctx.fill(new Path2D(d))}
+  function line(d,color,width){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke(new Path2D(d))}
+  const dark='#63443a',gold='#f3d294',fur='#ad8060';
+  // Driver, fur-trimmed hat, gift sack, lacquered sleigh and its curling brass runners.
+  oval(-25,-6,7.1,9,'#8d6d47',-.31);oval(-13,-9,6,8,'#b63538',-.3);
+  oval(-10,-18,3.7,4.1,'#e5b997');shape('M-15 -20 Q-12 -30 -20 -24 Q-17 -31 -11 -25 L-6 -20Z','#c34944');
+  oval(-19,-24,1.6,1.6,'#fae7cd');shape('M-13 -18 Q-9 -14 -6 -18 Q-6 -11 -12 -12Z','#ffedcc');
+  line('M-12 -10 Q-7 -7 -2 -12','#dcaa72',2);
+  shape('M-36 -13 Q-28 -8 -30 -3 Q-10 2 0 -6 L6 -12 Q6 1 -4 5 L-27 5 Q-32 4 -36 -13Z','#a53b38');
+  line('M-36 -13 Q-31 -5 -28 -3 Q-10 2 0 -6 L6 -12',gold,1.3);
+  line('M-25 5 L-22 10 M-6 5 L-3 9 M-35 9 Q-26 12 -1 10 Q7 10 11 4',gold,1.55);
+  line('M-3 -12 Q16 0 40 -13','#dcb77b',.85);
+  ctx.translate(33,-10+Math.sin(clock*4)*1.5);
+  oval(3,0,9.3,4.6,fur,-.10);shape('M7 -1 L11 -11 L15 -12 L15 -7 L10 3Z',fur);
+  oval(15,-11,5,2.5,fur,-.08);shape('M11 -12 L8 -17 L14 -14Z',dark);
+  shape('M-5 -2 L-11 -6 L-8 -1Z','#e7caa1');
+  line('M13 -13 Q11 -18 10 -21 L8 -24 M10 -19 L6 -21 M10 -21 L12 -24 M14 -14 L15 -20 L13 -23 M15 -19 L19 -22',gold,1);
+  for(let j=0;j<4;j++){
+    const hip=j<2?-3:8,reach=Math.sin(clock*4.8+(j%2)*2.8+(j<2?.7:0));
+    ctx.beginPath();ctx.moveTo(hip,2);ctx.lineTo(hip+reach*4,6);
+    ctx.lineTo(hip+(j<2?-5:5)+reach*5,9-reach*2);ctx.strokeStyle=j%2?dark:fur;ctx.lineWidth=1.65;ctx.stroke();
+  }
+  oval(19,-11,1.2,1.2,'#ffbe8c');ctx.restore();
+}
+
 // Small original linocut-style Christmas illustrations for cards without personal photos.
 function winterPrint(index) {
   const sheet = document.createElement('canvas');
@@ -284,11 +406,11 @@ const snow=Array.from({length:155},()=>({u:rnd(),v:rnd(),depth:rnd(),phase:rnd()
 const ground=Array.from({length:480},()=>({a:rnd()*tau,r:.29+.86*Math.sqrt(rnd()),size:.5+rnd()}));
 // Cache the distant star cloud and sky colour. Only the nearer stars pulse per frame.
 const nightPlate=document.createElement('canvas');
-const distantStars=Array.from({length:680},()=>{
+const distantStars=Array.from({length:1050},()=>{
   const u=rnd(),offset=(rnd()+rnd()+rnd()-1.5)*.19;
   return {u,v:.67-.53*u-.09*Math.sin(u*4.3)+offset,r:.35+rnd()*.65,alpha:.08+rnd()*.30};
 });
-const skyStars=Array.from({length:112},(_,i)=>({
+const skyStars=Array.from({length:170},(_,i)=>({
   u:rnd(),v:rnd(),r:i%8===0?2.8+rnd()*2.7:.6+rnd()*.8,phase:rnd()*tau,rate:.85+rnd()*1.4
 }));
 function paintNightPlate(){
@@ -315,6 +437,7 @@ function paintNightPlate(){
     g.globalAlpha=star.alpha;g.fillRect(star.u*width,star.v*height,star.r,star.r);
   }
   g.globalAlpha=1;
+  paintWinterLandscape(g,width,height);
 }
 function drawSky(){
   ctx.drawImage(nightPlate,0,0,width,height);
@@ -360,7 +483,7 @@ function drawAtmosphere(){
 }
 const prints=[0,1,2].map(winterPrint);
 let redraw=true;
-let pictures=[],hits=[],angle=.15,spread=0,targetSpread=0,rotation=0,clock=0,prevTime=0,frame=0;
+let pictures=[],hits=[],tapLayers=[],angle=.15,spread=0,targetSpread=0,rotation=0,clock=0,prevTime=0,frame=0;
 let coverX=0,coverTop=0,coverH=0,coverW=0;
 let width=0,height=0,treeH=0,treeW=0,cx=0,topY=0,mobile=false;
 function resize(){
@@ -389,8 +512,15 @@ window.addEventListener('resize',resize);
 resize();
 function setPictures(){
   const sources=card.photos.length?card.photos:prints;
-  pictures=sources.map((url,i)=>{const img=new Image();img.onload=()=>{redraw=true};img.src=url;
-    return {img,url,...mote(.31+.55*((i*.618)%1),.28+.6*((i*.618)%1),.7+i*2.40,1,''),index:i};
+  const columns=Math.ceil(sources.length/6),rows=Math.ceil(sources.length/columns);
+  pictures=sources.map((url,i)=>{
+    const img=new Image();img.onload=()=>{redraw=true};img.src=url;
+    const row=Math.floor(i/columns),t=.16+.65*(row+.5)/rows;
+    const az=-.62+row*2.03+(i%columns)*Math.PI;
+    // Choose an actual sprig once. Its tip is shared by the cord and rotating foliage.
+    const distance=p=>16*Math.abs(t-p.t)+1-Math.cos(az-p.a)+p.tagCrowding;
+    const anchor=twigs.reduce((best,p)=>distance(p)<distance(best)?p:best);
+    return {img,url,index:i,anchor,rows};
   });
 }
 // A single reversible playhead reaches the crown first and the lowest branches last.
@@ -445,8 +575,10 @@ function render(now){
   treeW=coverW+(Math.min(openH*.414,width*.405)-coverW)*spread;
   topY=coverTop+(height*.50-openH*.52-coverTop)*spread;
   drawSky();
+  drawSantaFlight();
   drawAtmosphere();
-  const ornaments=giftField();
+  hits=[];tapLayers=[];
+  const ornaments=giftField().concat(photoLayout()).sort((a,b)=>a.z-b.z);
   paintRibbon(false);
   paintKeepsakes(ornaments,false);
   drawEvergreen();
@@ -487,39 +619,62 @@ function render(now){
   const lift=spread*(starY-(height*.50-treeH*.64));
   if(ctx.globalAlpha>0)drawStar(cx,starY-lift,Math.max(11,treeH*.036));
   ctx.globalAlpha=1;
-  hits=[];
-  for(const {p,x,y,w,h,opacity=1} of photoLayout()){
-    if(!p.img.complete||!p.img.naturalWidth||opacity<=.001)continue;
-    ctx.save();ctx.globalAlpha=opacity;ctx.translate(x,y);
-    ctx.fillStyle='#b89b65';ctx.fillRect(-w/2-1,-h/2-1,w+2,h+2);
-    ctx.fillStyle='#f0dfbd';ctx.fillRect(-w/2,-h/2,w,h);
-    let sw=p.img.naturalWidth,sh=p.img.naturalHeight;
-    const ratio=(w-4)/(h-6);if(sw/sh>ratio)sw=sh*ratio;else sh=sw/ratio;
-    const focus=card.focalPoints?.[p.index] || [.5,.45];
-    ctx.drawImage(p.img,Math.max(0,Math.min(p.img.naturalWidth-sw,p.img.naturalWidth*focus[0]-sw/2)),Math.max(0,Math.min(p.img.naturalHeight-sh,p.img.naturalHeight*focus[1]-sh/2)),sw,sh,-w/2+2,-h/2+2,w-4,h-6);
-    ctx.restore();if(opacity>.35)hits.push({x,y,w,h,index:p.index});
+}
+function photoLayout(){
+  const result=[];
+  for(const p of pictures){
+    const tip=p.anchor,[x,y]=place(tip),f=branchProgress(tip.t);
+    const az=tip.a+angle+f*(1-tip.t)*3.7,z=Math.cos(az);
+    // The tag is tangent to the crown. Behind the branch envelope it is fully occluded.
+    if(z<=.045||!p.img.complete||!p.img.naturalWidth)continue;
+    const heightLimit=treeH*Math.min(.12,.67/p.rows);
+    const h=Math.min(heightLimit*(.8+.2*z)*(1+.24*f),width*.24),w=h*.76;
+    result.push({tag:p,x,y,z,w,h,face:z,skew:Math.sin(az)*.16,
+      swing:Math.sin(az)*.07+Math.sin(clock*1.25+tip.a)*.027});
+  }
+  return result;
+}
+function paintPhotoTag(o){
+  const {tag:p,x,y,w,h,face,skew,swing}=o;
+  const tilt=Math.sin(swing),upright=Math.cos(swing),cord=h*.24;
+  ctx.save();ctx.translate(x,y);ctx.rotate(swing);
+  ctx.strokeStyle='#dbb77d';ctx.lineWidth=Math.max(.7,h*.018);
+  ctx.beginPath();ctx.moveTo(-w*.04,-1);ctx.quadraticCurveTo(-w*.08,cord*.48,0,cord+h*.075);ctx.stroke();
+  ctx.translate(0,cord+h*.5);ctx.transform(face,skew,0,1,0,0);
+  const l=-w/2,r=w/2,t=-h/2,b=h/2,cut=w*.15;
+  ctx.beginPath();ctx.moveTo(l,t+cut);ctx.lineTo(l+cut,t);ctx.lineTo(r-cut,t);
+  ctx.lineTo(r,t+cut);ctx.lineTo(r,b);ctx.lineTo(l,b);ctx.closePath();
+  const paper=ctx.createLinearGradient(l,t,r,b);
+  paper.addColorStop(0,'#fae8c7');paper.addColorStop(.52,'#deb87e');paper.addColorStop(1,'#b3804e');
+  ctx.fillStyle=paper;ctx.fill();ctx.strokeStyle='#8e6a44';ctx.lineWidth=Math.max(.7,h*.015);ctx.stroke();
+  const ix=l+w*.065,iy=t+h*.19,iw=w*.87,ih=h*.72;
+  let sw=p.img.naturalWidth,sh=p.img.naturalHeight;
+  if(sw/sh>iw/ih)sw=sh*iw/ih;else sh=sw*ih/iw;
+  const focus=card.focalPoints?.[p.index]||[.5,.45];
+  const crop=(full,part,pos)=>Math.max(0,Math.min(full-part,full*pos-part*.5));
+  ctx.drawImage(p.img,crop(p.img.naturalWidth,sw,focus[0]),crop(p.img.naturalHeight,sh,focus[1]),sw,sh,ix,iy,iw,ih);
+  ctx.fillStyle='rgba(49,32,25,'+(.31*(1-face))+')';ctx.fillRect(ix,iy,iw,ih);
+  ctx.beginPath();ctx.arc(0,t+h*.087,h*.033,0,tau);ctx.fillStyle='#644627';ctx.fill();
+  ctx.strokeStyle='#ffdf97';ctx.stroke();ctx.restore();
+  if(face>.16){
+    hits.push({x:x-tilt*(cord+h*.5),y:y+upright*(cord+h*.5),w,h,face,skew,tilt,upright,index:p.index});
+    tapLayers.push(hits[hits.length-1]);
   }
 }
-// Each row has a reserved vertical interval for the entire rotation and transition.
-function photoLayout(){
-  const columns=Math.ceil(pictures.length/5),rows=Math.ceil(pictures.length/columns);
-  const closedStep=treeH*.80/rows,openStep=height*.84/rows;
-  const pitch=closedStep+(openStep-closedStep)*spread;
-  const cell=width/columns;
-  return pictures.map((p,i)=>{
-    const row=Math.floor(i/columns),col=i%columns;
-    const phase=angle+i*2.39996,depth=Math.cos(phase);
-    const closedH=Math.min(closedStep*.77,treeH*.15,cell*.44);
-    const openH=Math.min(openStep*.77,width*.34,cell*.47,205);
-    const h=(closedH+(openH-closedH)*spread)*(.93+.07*depth),w=h*.76;
-    const radius=Math.min(cell*.5-w/2-8,
-      (treeW/columns)*(.25+.59*(row+.5)/rows)*(1-spread)+cell*.34*spread);
-    const rowCenter=(row+.5)-rows/2;
-    const y=topY+treeH*.52+rowCenter*pitch+depth*pitch*.052;
-    const x=cx+cell*(col+.5)-width*.5+Math.sin(phase)*radius;
-    return {p,x:Math.min(width-w/2-4,Math.max(w/2+4,x)),y,w,h};
-
-  });
+function pickPhoto(x,y){
+  for(let i=tapLayers.length-1;i>=0;i--){
+    const hit=tapLayers[i],dx=x-hit.x,dy=y-hit.y;
+    if(hit.image){
+      if(Math.abs(dx)>hit.size*.72||Math.abs(dy)>hit.size*.72)continue;
+      const c=Math.cos(hit.tilt),s=Math.sin(hit.tilt),size=hit.image.width;
+      const u=Math.floor(((dx*c+dy*s)/hit.size+.5)*size),v=Math.floor(((-dx*s+dy*c)/hit.size+.5)*size);
+      if(u>=0&&v>=0&&u<size&&v<size&&hit.image.getContext('2d').getImageData(u,v,1,1).data[3]>170)return;
+      continue;
+    }
+    const u=(dx*hit.upright+dy*hit.tilt)/hit.face;
+    const v=-dx*hit.tilt+dy*hit.upright-hit.skew*u;
+    if(Math.abs(u)<=hit.w/2+2&&Math.abs(v)<=hit.h/2+2)return hit;
+  }
 }
 function setSpread(value){
   targetSpread=Math.max(0,Math.min(1,value));
@@ -579,7 +734,7 @@ function endDrag(x,y){
   const gesture=start;start=null;
   if(!gesture.moved){
     const rect=scene.getBoundingClientRect();
-    const hit=hits.find(h=>Math.abs(x-rect.left-h.x)<h.w/2+3&&Math.abs(y-rect.top-h.y)<h.h/2+3);
+    const hit=pickPhoto(x-rect.left,y-rect.top);
     if(hit)showPhoto(hit.index);
   }else if(gesture.axis==='vertical'){
     const delta=y-gesture.y;
@@ -628,23 +783,44 @@ const giftPapers=[
   ['#2d6178','#183d52','#4d8798','#edca85'],
   ['#bd853d','#795326','#dea458','#7c2033']
 ];
-const parcels=giftPapers.map(([front,side,lid,tie])=>ornamentSprite(g=>{
-  // A deep right face and a raised lid keep the packages readable at thumbnail size.
-  facet(g,[[-38,-22],[13,-12],[13,36],[-38,23]],front);
-  facet(g,[[13,-12],[38,-28],[38,17],[13,36]],side);
-  facet(g,[[-40,-26],[-13,-41],[40,-30],[13,-11]],lid);
-  facet(g,[[-40,-26],[13,-11],[13,-4],[-40,-18]],front);
-  facet(g,[[13,-11],[40,-30],[40,-22],[13,-4]],side);
-  facet(g,[[-22,-21],[-13,-19],[-13,29],[-22,27]],tie);
-  facet(g,[[22,-17],[28,-22],[28,24],[22,29]],tie);
-  facet(g,[[-23,-22],[-15,-20],[12,-36],[4,-38]],tie);
-  facet(g,[[-30,-33],[-23,-37],[30,-24],[23,-18]],tie);
-  g.strokeStyle=tie;g.lineWidth=3.5;g.lineJoin='round';g.beginPath();
-  g.moveTo(0,-27);g.bezierCurveTo(-26,-31,-30,-54,-15,-45);g.quadraticCurveTo(-6,-39,0,-27);
-  g.bezierCurveTo(11,-53,29,-50,20,-38);g.quadraticCurveTo(11,-31,0,-27);g.stroke();
-  g.fillStyle=tie;g.beginPath();g.arc(0,-28,3.5,0,tau);g.fill();
-  g.strokeStyle='#fff2cb83';g.lineWidth=1;g.beginPath();g.moveTo(-39,-25);g.lineTo(13,-12);g.lineTo(38,-29);g.stroke();
-}));
+// Bake a full turn of each parcel so its faces, ribbon and highlights rotate together.
+const parcelViews=40;
+const parcels=giftPapers.map(([front,side,lid,tie])=>Array.from({length:parcelViews},(_,view)=>ornamentSprite(g=>{
+  const a=view*tau/parcelViews,cs=Math.cos(a),sn=Math.sin(a);
+  const project=([x,y,z])=>[x*cs+z*sn,y*.92+(z*cs-x*sn)*.31];
+  const quad=(pts,fill)=>facet(g,pts.map(project),fill);
+  function tint(x,y,w,h,light,dark){
+    const grad=g.createLinearGradient(x,y,w,h);grad.addColorStop(0,light);grad.addColorStop(1,dark);return grad;
+  }
+  for(let k=0;k<4;k++){
+    const nx=[0,1,0,-1][k],nz=[1,0,-1,0][k],facing=nz*cs-nx*sn;
+    if(facing<=0)continue;
+    const pos=(u,y,extent=25)=>[nx*extent+nz*u,y,nz*extent-nx*u];
+    const panel=(l,r,t,b,fill,extent=25)=>quad([pos(l,t,extent),pos(r,t,extent),pos(r,b,extent),pos(l,b,extent)],fill);
+    panel(-25,25,-18,27,tint(-28,-23,25,30,front,side));
+    panel(-25,25,-18,27,'rgba(4,17,19,'+(.08+.28*Math.max(0,nx*cs+nz*sn))+')');
+    for(let iy=-11;iy<26;iy+=8)for(let ix=-21;ix<25;ix+=10){
+      const x=ix+((iy+11)%16?3:0);
+      quad([pos(x,iy-1.3),pos(x+1.3,iy),pos(x,iy+1.3),pos(x-1.3,iy)],'#fff2c540');
+    }
+    panel(-3.3,3.3,-18,27,tie);panel(-3.3,-2.4,-18,27,'#fff6cc9c');
+    panel(-26,26,-21,-15,lid,26);panel(-26,26,-15,-14,'#49312488',26);
+    panel(-3.3,3.3,-21,-14,tie,26);
+  }
+  const top=(x,z)=>[x,-21,z];
+  const topPanel=(l,r,t,b,fill)=>quad([top(l,t),top(r,t),top(r,b),top(l,b)],fill);
+  topPanel(-26,26,-26,26,tint(-31,-25,27,-10,lid,front));
+  topPanel(-3.3,3.3,-26,26,tie);topPanel(-26,26,-3.3,3.3,tie);
+  const [bx,by]=project(top(0,0));g.translate(bx,by);g.rotate(.13*sn);
+  g.scale(.76+.24*Math.abs(cs),1);
+  for(const k of [-1,1]){
+    g.save();g.scale(k,1);g.fillStyle=tie;g.beginPath();g.moveTo(0,0);
+    g.bezierCurveTo(11,-23,25,-22,20,-10);g.quadraticCurveTo(13,-3,0,0);g.closePath();g.fill();
+    g.fillStyle=side;g.beginPath();g.moveTo(3,-2);g.quadraticCurveTo(21,-20,19,-13);g.quadraticCurveTo(15,-7,3,-2);g.fill();
+    facet(g,[[0,-1],[7,-1],[14,7],[9,5],[9,9]],tie);g.restore();
+  }
+  g.fillStyle=tie;g.fillRect(-2.4,-4,5,5);
+})));
 const glassBalls=[['#fff3d8','#d75e55','#872335','#391523'],['#fffadc','#e6b95e','#a67332','#55361d'],['#dcfff0','#51a092','#286959','#11382f']].map(colors=>ornamentSprite(g=>{
   const shine=g.createRadialGradient(-13,-14,1,2,5,40);
   [0,.18,.57,1].forEach((stop,i)=>shine.addColorStop(stop,colors[i]));
@@ -654,20 +830,25 @@ const glassBalls=[['#fff3d8','#d75e55','#872335','#391523'],['#fffadc','#e6b95e'
   g.strokeStyle='#fce4a6b8';g.beginPath();g.ellipse(0,9,34,7,.15,.08,Math.PI-.12);g.stroke();
   g.fillStyle='#fff9dc';g.beginPath();g.ellipse(-12,-11,4,7,.65,0,tau);g.fill();
 }));
-const sprig=ornamentSprite(g=>{
-  for(let row=0;row<3;row++){
-    const slope=(row-1)*.39;
-    g.save();g.rotate(slope);g.lineWidth=1.7;
-    for(let i=0;i<21;i++){
-      const x=-38+i*3.6,span=13*(1-i/26);
-      for(const side of [-1,1]){
-        g.strokeStyle=['#183e30','#2d6946','#478257','#6a9c69'][(i+row+(side+1))%4];
-        g.beginPath();g.moveTo(x,1);g.quadraticCurveTo(x+6,side*span*.65,x+12,side*span);g.stroke();
+// Fan-shaped spruce sprays, with shaded inner needles and a few frost-tipped shoots.
+const sprigs=Array.from({length:5},(_,variant)=>ornamentSprite(g=>{
+  g.lineCap='round';
+  for(let arm=-2;arm<=2;arm++){
+    g.save();g.rotate(arm*(.20+.025*variant));g.translate(-37,0);
+    const length=arm===0?78:63-Math.abs(arm)*6+variant;
+    g.strokeStyle='#665736';g.lineWidth=1.5;g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(length*.5,4,length,0);g.stroke();
+    for(let i=0;i<32;i++){
+      const t=i/32,x=t*length,y=3*Math.sin(Math.PI*t);
+      for(const sign of [-1,1]){
+        const tipX=x+5+5*rnd(),tipY=y+sign*((1-t)*8+2+rnd()*4);
+        g.strokeStyle=['#244d3e','#4c7c57','#34674c','#77a47b','#305640'][(i+variant+Math.abs(arm))%5];
+        g.lineWidth=1+rnd()*.9;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+3,tipY*.3,tipX,tipY);g.stroke();
+        if(sign<0&&i%5===0){g.strokeStyle='#c8d6b4';g.lineWidth=.85;g.beginPath();g.moveTo(tipX-1.8,tipY+1);g.lineTo(tipX,tipY);g.stroke()}
       }
     }
     g.restore();
   }
-});
+}));
 const twigs=[];
 for(let tier=1;tier<=9;tier++){
   const count=9+tier*4;
@@ -678,11 +859,12 @@ for(let tier=1;tier<=9;tier++){
 }
 function drawEvergreen(){
   if(spread>=.94)return;
-  for(const p of twigs){
-    const [x,y,z]=place(p),side=Math.sin(p.a+angle),s=treeH*(.075+.105*p.t)*p.size;
-    ctx.save();ctx.globalAlpha=(.71+.22*z)*(1-spread);
+  const branches=twigs.map(p=>({p,point:place(p)})).sort((a,b)=>a.point[2]-b.point[2]);
+  for(const {p,point:[x,y,z]} of branches){
+    const side=Math.sin(p.a+angle),s=treeH*(.075+.105*p.t)*p.size;
+    ctx.save();ctx.globalAlpha=(.73+.22*z)*(1-spread);
     ctx.translate(x,y);ctx.rotate(side<0?Math.PI-.31:.31);ctx.scale(.47+.57*Math.abs(side),1);
-    ctx.drawImage(sprig,-s*.54,-s*.48,s,s);ctx.restore();
+    ctx.drawImage(sprigs[Math.floor(p.sz*sprigs.length)],-s*.54,-s*.48,s,s);ctx.restore();
   }
 }
 // Each keepsake has one branch (or base) position and its own orbit in the open field.
@@ -690,11 +872,21 @@ const keepsakes=Array.from({length:112},(_,i)=>{
   const foot=i<22,parcel=foot||i%3!==0;
   const t=foot?.96+rnd()*.065:.095+.84*Math.sqrt((i-22+rnd())/90);
   const p=mote(t,foot?.35+rnd()*.65:t*(.88+.12*rnd()),i*2.399963,1,'');
-  return {...p,foot,parcel,image:parcel?parcels[i%parcels.length]:glassBalls[Math.floor(i/3)%3],
+  return {...p,foot,parcel,paper:i%parcels.length,image:parcel?null:glassBalls[Math.floor(i/3)%3],
     scale:.72+rnd()*.60,tilt:(rnd()-.5)*.54,
     orbit:i*2.399963+.25*rnd(),radius:.42+.59*Math.sqrt(rnd()),
     level:((i*47)%112+.15+rnd()*.70)/112};
 });
+// Reserve clear branches for the tags. Check the part below the cord where the portrait hangs.
+for(const twig of twigs){
+  twig.tagCrowding=0;
+  for(const gift of keepsakes){
+    const heightGap=Math.abs(gift.t-twig.t-.079);
+    if(heightGap>.087)continue;
+    const separation=1-Math.cos(gift.a-twig.a);
+    twig.tagCrowding+=Math.max(0,1-separation/.24)*(1-heightGap/.087)*1.8;
+  }
+}
 function giftField(){
   return keepsakes.map(p=>{
     const [branchX,branchY,near]=place(p),f=branchProgress(Math.min(.97,p.t));
@@ -704,16 +896,25 @@ function giftField(){
     const z=near+(far-near)*f;
     const baseSize=Math.min(treeH*(p.foot?.121:.062),p.foot?66:34)*(.80+.18*near);
     const openSize=Math.min(width,height)*(.042+.049*(far+1)/2);
-    return {p,x:branchX+(orbitX-branchX)*f,y:branchY+(orbitY-branchY)*f,z,
+    const view=Math.floor(((angle+p.a+f*.8)/tau%1+1)*parcelViews)%parcelViews;
+    return {p,image:p.parcel?parcels[p.paper][view]:p.image,x:branchX+(orbitX-branchX)*f,y:branchY+(orbitY-branchY)*f,z,
       size:(baseSize+(openSize-baseSize)*f)*p.scale,
       tilt:p.tilt+Math.sin(az+p.phase)*(.12+.42*f),opacity:.79+.18*z};
-  }).sort((a,b)=>a.z-b.z);
+  });
 }
 function paintKeepsakes(items,front){
   for(const o of items){
     if((o.z>=0)!==front)continue;
+    if(o.tag){paintPhotoTag(o);continue}
+    if(front&&hits.length)tapLayers.push(o);
     ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.tilt);ctx.globalAlpha=o.opacity;
-    ctx.drawImage(o.p.image,-o.size/2,-o.size/2,o.size,o.size);ctx.restore();
+    ctx.drawImage(o.image,-o.size/2,-o.size/2,o.size,o.size);
+    const glint=Math.cos(clock*1.6+o.p.phase*4.3);
+    if(front&&glint>.94&&!reduce.matches){
+      ctx.globalAlpha=o.opacity*(glint-.94)/.06*.8;ctx.fillStyle='#fff3cd';
+      spark(-o.size*.10,-o.size*.14,Math.max(1.4,o.size*.12));
+    }
+    ctx.restore();
   }
 }
 const ribbon=Array.from({length:261},(_,i)=>{
