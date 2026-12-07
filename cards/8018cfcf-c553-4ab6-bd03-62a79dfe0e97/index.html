@@ -457,6 +457,7 @@ function drawSky(){
   }
   ctx.globalAlpha=1;
 }
+const openingDurationMs=6400/1.5;
 let entranceStart=null,entrance=1;
 function drawAtmosphere(){
   const strength=1-spread;
@@ -557,7 +558,7 @@ function render(now){
   if(reduce.matches&&!redraw&&rotation===0&&targetSpread===spread)return;
   redraw=false;
   if(entranceStart===null)entranceStart=now;
-  entrance=reduce.matches?1:Math.min(1,(now-entranceStart)/6400);
+  entrance=reduce.matches?1:Math.min(1,(now-entranceStart)/openingDurationMs);
   headProgress=starProgress(entrance);
   prevTime=now;if(!reduce.matches){clock+=dt;if(entrance===1)angle+=dt*(.14+spread*.18)}
   angle+=rotation;rotation=0;
@@ -1017,12 +1018,12 @@ function launchSite(p){
   let u=nominal+Math.round((1-p.t-nominal)*helixTurns)/helixTurns;
   if(u<0)u+=1/helixTurns;
   if(u>1)u-=1/helixTurns;
-  site={u,lead,span:.055+.053*p.sz};
+  site={u,lead,delay:.007+.042*p.sz,span:.083+.079*p.sz};
   launchSites.set(p,site);return site;
 }
 function growthAt(p){
   const site=launchSite(p);
-  return beat(headProgress,site.u,site.span);
+  return beat(headProgress,site.u+site.delay,site.span);
 }
 function settlingPosition(p,g){
   if(g>=1)return place(p);
@@ -1050,7 +1051,7 @@ for(const cloud of [needles,frost,garland,baubles]){
 }
 function ornamentArrival(p){
   const site=launchSite(p);
-  return beat(headProgress,site.u+site.span,.05);
+  return beat(headProgress,site.u+site.delay+site.span,.05);
 }
 function openingHalo(x,y,rx,ry,stops){
   if(rx<.01||ry<.01)return;
@@ -1086,6 +1087,43 @@ function snowDial(t,foot){
   }
   ctx.restore();
 }
+// Sample the travelled path in world space so the tail stays on the same branch arc.
+const wakeLength=.245;
+const trailNeedles=needles.filter((_,i)=>i%11===0);
+function paintStarWake(head,opacity){
+  const start=Math.max(0,head-wakeLength),end=Math.min(1,head);
+  if(end<=start||opacity<=0)return;
+  const segments=Math.ceil((end-start)*420);
+  const scale=Math.max(.78,Math.min(1.5,treeH/405));
+  let previous=spiralPosition(start);
+  ctx.lineCap='round';
+  for(let i=1;i<=segments;i++){
+    const u=start+(end-start)*i/segments;
+    const [x,y]=spiralPosition(u),life=1-(head-u)/wakeLength;
+    const facing=Math.cos(helixBase-helixSlope*u+angle);
+    const light=opacity*life**.74*(.76+.24*facing);
+    ctx.beginPath();ctx.moveTo(previous[0],previous[1]);ctx.lineTo(x,y);
+    ctx.strokeStyle='#f692b3';ctx.globalAlpha=light*.27;
+    ctx.lineWidth=scale*(2+6*life);ctx.stroke();
+    ctx.strokeStyle='#fff0c5';ctx.globalAlpha=light*.94;
+    ctx.lineWidth=scale*(.7+1.2*life);ctx.stroke();
+    previous=[x,y];
+  }
+  // These sparks are the actual needles. They glint on the filament, drift off it
+  // at their individual release times, and dim at their final branch positions.
+  for(const p of trailNeedles){
+    const site=launchSite(p),age=head-site.u;
+    if(age<=0||age>=site.delay+site.span)continue;
+    const glow=beat(age,0,.012)*(1-beat(age,site.delay+.024,site.span-.024));
+    const twinkle=.48+.52*Math.cos(age*76+p.phase)**2;
+    const [x,y,z]=settlingPosition(p,growthAt(p));
+    const strength=opacity*glow*twinkle*(.79+.21*z);
+    const radius=scale*(2+3.5*p.sz);
+    ctx.globalAlpha=strength*.78;ctx.drawImage(bulb,x-radius,y-radius,radius*2,radius*2);
+    ctx.globalAlpha=strength;ctx.fillStyle=p.sz>.48?'#fff2cb':'#ffcddd';
+    if(p.sz>.88)spark(x,y,radius*.8);else ctx.fillRect(x-.7*scale,y-.7*scale,1.4*scale,1.4*scale);
+  }
+}
 function paintIgnition(t,foot){
   const pulse=1-beat(t,.235,.105),lift=beat(t,.045,.13);
   if(pulse>0){
@@ -1105,18 +1143,12 @@ function paintIgnition(t,foot){
     ctx.bezierCurveTo(-.47,-.31,-.42,-.83,-.16,-.54);ctx.lineTo(-.02,-.29);
     ctx.bezierCurveTo(.19,-.73,.41,-.71,.31,-.49);ctx.quadraticCurveTo(.20,-.35,-.02,-.29);ctx.stroke();ctx.restore();
   }
-  if(t<.06||t>.94)return;
+  if(t<.06)return;
   const u=Math.max(0,Math.min(1,headProgress));
   const flyOut=beat(t,.06,.10);
   ctx.save();ctx.globalCompositeOperation='lighter';
   const opacity=flyOut*(1-beat(t,.805,.095));
-  // Leave a continuous filament at the leading edge; the satin takes over in its wake.
-  for(let i=0;i<60;i++){
-    const v=Math.max(0,u-(60-i)*.00155),w=Math.max(0,u-(59-i)*.00155);
-    const [x,y]=spiralPosition(v),[ex,ey]=spiralPosition(w);
-    ctx.strokeStyle='#ffdaca';ctx.globalAlpha=opacity*(i/60)**1.3;
-    ctx.lineWidth=.65+1.5*i/60;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ex,ey);ctx.stroke();
-  }
+  paintStarWake(headProgress,flyOut*(1-beat(t,.86,.13)));
   const [sx,sy]=spiralPosition(u);
   const x=cx+(sx-cx)*flyOut,y=(foot-treeH*.12)*(1-flyOut)+sy*flyOut;
   ctx.globalAlpha=opacity;
