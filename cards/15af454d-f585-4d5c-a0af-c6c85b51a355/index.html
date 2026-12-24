@@ -166,7 +166,20 @@ footer.scene-tools{bottom:max(23px,calc(env(safe-area-inset-bottom) + 10px))}
 
 #silentOpening{grid-column:1;grid-row:2;justify-self:start;align-self:center;pointer-events:auto;padding:6px 0;min-height:44px;color:#d0c4ad;font-size:13px}
 #silentOpening[hidden]{display:none}
-</style></head>
+</style><style>.to {gap:clamp(8px,2.3vw,12px);letter-spacing:0}
+.to .salutation,.to .starlet {width:1em;display:grid;place-items:center;flex:none;color:#f0d3a0}
+.to .starlet svg {width:1em;height:1em;display:block;fill:currentColor}
+.to #recipient {text-indent:0;padding-left:.22em;white-space:nowrap}
+.letter .letter-actions{grid-template-columns:1fr 1fr;align-items:center;gap:0 18px}
+.letter-actions .to{grid-column:1/-1}
+.letter-actions #read.openLetter{justify-self:end}
+.letter-actions #sceneMusic{justify-self:start}
+@media(orientation:portrait){.letter h1{text-align:center;margin-bottom:8px}.letter .dateline{justify-content:center}}
+.letter .to{display:flex;align-items:center;justify-content:center;font-style:normal}
+.letter .to #recipient{margin:0;padding-left:.16em;letter-spacing:.16em}
+.letter .to:before,.letter .to:after{content:"";width:32px;height:1px;background:linear-gradient(90deg,transparent,#d1bd96)}
+.letter .to:after{transform:rotate(180deg)}
+</style><link rel="preload" as="image" href="photo-1.jpeg"><link rel="preload" as="image" href="photo-2.jpeg"><link rel="preload" as="image" href="photo-3.jpeg"><link rel="preload" as="image" href="photo-4.jpeg"><link rel="preload" as="image" href="photo-5.jpeg"><link rel="preload" as="image" href="photo-6.jpeg"></head>
 <body><article id="static-card" style="position:absolute;z-index:3;inset:0;background:#0b251f;color:#f7e7c6;padding:12vh 9vw;overflow:auto"><small>December 25</small><h1 style="font-size:3rem">Merry Christmas.</h1><h2>给莹姐的圣诞贺卡</h2><p style="white-space:pre-line">圣诞快乐！
 
 很喜欢那张橘色灯光下的你，连冬天看起来都暖了。
@@ -175,7 +188,7 @@ footer.scene-tools{bottom:max(23px,calc(env(safe-area-inset-bottom) + 10px))}
 <div class="border scene-tools" aria-hidden="true"></div>
 <canvas tabindex="0" id="scene" aria-label="上滑展开，下滑返回，左右滑动旋转圣诞树"></canvas>
 <header class="scene-tools"><div class="brand"><span class="stamp">✴</span>冬夜来信</div><nav aria-label="贺卡工具"><button id="edit">定制贺卡</button><button id="camera" aria-pressed="false"><span class="camera-icon" aria-hidden="true"></span> <span id="cameraLabel">开启手势</span></button></nav></header>
-<section class="letter scene-tools" aria-label="圣诞题词"><div class="dateline"><i></i>December 25</div><h1>Merry<br><em>Christmas</em><span>.</span></h1><div class="letter-actions"><p class="to">To<span>.</span> <b id="recipient"></b></p><button class="openLetter" id="read"><span aria-hidden="true">✉</span> 拆开祝福</button><button type="button" id="sceneMusic" class="music-toggle" aria-label="背景音乐" title="关闭背景音乐" aria-pressed="true"><span aria-hidden="true">♫</span><b class="music-state">音乐准备中</b></button><button id="silentOpening" type="button" hidden>静音开场</button></div></section>
+<section class="letter scene-tools" aria-label="圣诞题词"><div class="dateline"><i></i>December 25</div><h1>Merry<br><em>Christmas</em><span>.</span></h1><div class="letter-actions"><p class="to"><span class="salutation">致</span><b id="recipient">莹姐</b><span class="starlet" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 0 Q13.6 10.5 23 12 Q13.6 13.5 12 24 Q10.4 13.5 1 12 Q10.4 10.5 12 0Z"/></svg></span></p><button class="openLetter" id="read"><span aria-hidden="true">✉</span> 拆开祝福</button><button type="button" id="sceneMusic" class="music-toggle" aria-label="背景音乐" title="关闭背景音乐" aria-pressed="true"><span aria-hidden="true">♫</span><b class="music-state">音乐准备中</b></button><button id="silentOpening" type="button" hidden>静音开场</button></div></section>
 <footer class="scene-tools"><div class="hint" id="hint">上滑展开 · 下滑返回 · 左右转树</div></footer>
 <button id="home" hidden>↶ 回到开场</button>
 <button type="button" id="treeMusic" class="music-toggle" aria-label="背景音乐" title="关闭背景音乐" aria-pressed="true"><span aria-hidden="true">♫</span></button>
@@ -1453,16 +1466,61 @@ function releaseClip(){
 albumClip.addEventListener('play',()=>music.pause());
 albumClip.addEventListener('pause',()=>playMusic());
 albumClip.addEventListener('ended',()=>playMusic());
+
+const albumFrames=card.photos.map((url,i)=>{
+  const im=new Image();
+  im.alt='贺卡照片 '+(i+1);
+  im.decoding='sync';
+  im.ondragstart=e=>e.preventDefault();
+  im.src=url;
+  const slot={im,url,ready:false};
+  function ready(){
+    if(!im.naturalWidth)return;
+    slot.ready=true;
+    if(gallery.open && selected===i && $('full')===slot.preview){
+      im.hidden=slot.preview.hidden;
+      im.className=slot.preview.className;
+      im.style.cssText=slot.preview.style.cssText;
+      im.style.removeProperty("opacity");im.style.removeProperty("transform");
+      swapFull(im);
+    }
+  }
+  if(im.decode)im.decode().then(ready,()=>{if(im.complete)ready();else im.onload=ready});
+  else im.onload=ready;
+  return slot;
+});
+function swapFull(im){
+  const old=$('full');
+  if(old===im)return;
+  old.removeAttribute('id');
+  im.id='full';
+  old.replaceWith(im);
+}
+function mountPhoto(i){
+  const slot=albumFrames[i],pic=pictures[i];
+  if(!slot||slot.url!==pic.url){
+    const im=new Image();im.src=pic.url;im.alt='贺卡照片 '+(i+1);swapFull(im);return;
+  }
+  let im=slot.im;
+  if(!slot.ready && card.previews?.[i]){
+    im=slot.preview || (slot.preview=pic.img);
+    im.alt=slot.im.alt;im.ondragstart=e=>e.preventDefault();
+  }
+  swapFull(im);
+  const target=$('printFrame')||im;
+  if(window.gsap)gsap.killTweensOf(target);
+  target.style.removeProperty('transform');
+  target.style.removeProperty('opacity');
+}
 function showPhoto(i,step=1){
-  $('full').style.setProperty('--arrival-y',step>0?'-26px':'26px');
+
   setSpread(1);
   selected=(i+pictures.length)%pictures.length;
+  mountPhoto(selected);
+  $('full').style.setProperty('--arrival-y',step>0?'-9px':'9px');
   const current=pictures[selected];
-  $('full').onerror=()=>{
-    $('full').onerror=null;
-    if(card.previews?.[current.index])$('full').src=card.previews[current.index];
-  };
-  $('full').src=current.url;$('full').alt=(card.photos.length?'贺卡照片':'圣诞插画')+' '+(selected+1);
+
+
   const clipUrl=card.videos?.[selected];
   releaseClip();
   $('full').hidden=Boolean(clipUrl);

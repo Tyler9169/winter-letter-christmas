@@ -264,7 +264,7 @@ h1 em svg{width:3.174em;height:.913em;position:absolute;left:50%;top:46%;transfo
 
 #wish .message{margin:22px 0 0;text-wrap:pretty}
 #wish .message strong{display:block;font:normal 1.38em/1.4 var(--song);color:#90333a;letter-spacing:.05em;margin-bottom:14px}
-</style></head>
+</style><link rel="preload" as="image" href="photo-1.jpeg"><link rel="preload" as="image" href="photo-2.jpeg"><link rel="preload" as="image" href="photo-3.jpeg"><link rel="preload" as="image" href="photo-4.jpeg"><link rel="preload" as="image" href="photo-5.jpeg"></head>
 <body><main id="app" class="boot">
 <div class="border scene-tools" aria-hidden="true"></div>
 <canvas tabindex="0" id="scene" aria-label="上滑展开，下滑返回，左右滑动旋转圣诞树"></canvas><div class="gates" aria-hidden="true"><div><svg viewBox="0 0 200 840" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -1860,19 +1860,64 @@ framing.onclick=()=>{wholePhoto=!wholePhoto;fitPortrait();setLabel(true)};
 if(window.ResizeObserver)new ResizeObserver(fitPortrait).observe(mountBox);
 window.addEventListener('resize',fitPortrait);
 
+
+const albumFrames=card.photos.map((url,i)=>{
+  const im=new Image();
+  im.alt='贺卡照片 '+(i+1);
+  im.decoding='sync';
+  im.ondragstart=e=>e.preventDefault();
+  im.src=url;
+  const slot={im,url,ready:false};
+  function ready(){
+    if(!im.naturalWidth)return;
+    slot.ready=true;
+    if(gallery.open && selected===i && $('full')===slot.preview){
+      im.hidden=slot.preview.hidden;
+      im.className=slot.preview.className;
+      im.style.cssText=slot.preview.style.cssText;
+      im.style.removeProperty("opacity");im.style.removeProperty("transform");
+      swapFull(im);
+    }
+  }
+  if(im.decode)im.decode().then(ready,()=>{if(im.complete)ready();else im.onload=ready});
+  else im.onload=ready;
+  return slot;
+});
+function swapFull(im){
+  const old=$('full');
+  if(old===im)return;
+  old.removeAttribute('id');
+  im.id='full';
+  old.replaceWith(im);
+}
+function mountPhoto(i){
+  const slot=albumFrames[i],pic=pictures[i];
+  if(!slot||slot.url!==pic.url){
+    const im=new Image();im.src=pic.url;im.alt='贺卡照片 '+(i+1);swapFull(im);return;
+  }
+  let im=slot.im;
+  if(!slot.ready && card.previews?.[i]){
+    im=slot.preview || (slot.preview=pic.img);
+    im.alt=slot.im.alt;im.ondragstart=e=>e.preventDefault();
+  }
+  swapFull(im);
+  const target=$('printFrame')||im;
+  if(window.gsap)gsap.killTweensOf(target);
+  target.style.removeProperty('transform');
+  target.style.removeProperty('opacity');
+}
 function showPhoto(i,step=1){
   const wasOpen=gallery.open;
-  $('full').style.setProperty('--arrival-y',step>0?'-26px':'26px');
+
   if(targetSpread!==1)setSpread(1);
   cue('photo');
   selected=(i+pictures.length)%pictures.length;
+  mountPhoto(selected);
+  $('full').style.setProperty('--arrival-y',step>0?'-9px':'9px');
   const current=pictures[selected];
-  $('full').onerror=()=>{
-    $('full').onerror=null;
-    if(card.previews?.[current.index])$('full').src=card.previews[current.index];
-  };
 
-  $('full').src=current.url;$('full').alt=(card.photos.length?'贺卡照片':'圣诞插画')+' '+(selected+1);
+
+
   const clipUrl=card.videos?.[selected];
   releaseClip();
   $('full').hidden=Boolean(clipUrl);
@@ -1896,8 +1941,8 @@ function showPhoto(i,step=1){
   if(!reduce.matches){
     const h=hits.find(h=>h.index===selected),im=$('printFrame');
     const zoom=h&&!wasOpen;
-    gsap.fromTo(im,{transformPerspective:1050,rotationY:zoom?(h.x<width/2?-27:27):0,scale:zoom?.27:.94,opacity:.42,rotation:zoom?(h.x<width/2?-6:6):0,x:zoom?h.x-width*.5:0,y:zoom?h.y-height*.5:step*38},
-      {x:0,y:0,rotation:0,rotationY:0,scale:1,opacity:1,duration:zoom?.56:.29,ease:'power3.out',overwrite:true,clearProps:'transform,opacity'});
+    gsap.fromTo(im,{transformPerspective:1050,rotationY:zoom?(h.x<width/2?-27:27):0,scale:zoom?.27:1,opacity:zoom?.42:.94,rotation:zoom?(h.x<width/2?-6:6):0,x:zoom?h.x-width*.5:0,y:zoom?h.y-height*.5:step*9},
+      {x:0,y:0,rotation:0,rotationY:0,scale:1,opacity:1,duration:zoom?.36:.14,ease:'power3.out',overwrite:true,clearProps:'transform,opacity'});
   }
 }
 $('home').onclick=returnHome;$('albumHome').onclick=returnHome;
