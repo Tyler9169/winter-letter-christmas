@@ -203,7 +203,7 @@ window.addEventListener('resize',resize);
 resize();
 function setPictures(){
   const sources=card.photos.length?card.photos:prints;
-  pictures=sources.map((url,i)=>{const img=new Image();img.onload=()=>{redraw=true};img.src=url;
+  pictures=sources.map((url,i)=>{const img=new Image();img.onload=()=>{redraw=true};img.src=url;img.decode?.().catch(()=>{});
     return {img,url,...mote(.31+.55*((i*.618)%1),.28+.6*((i*.618)%1),.7+i*2.40,1,''),index:i};
   });
 }
@@ -231,13 +231,15 @@ function render(now){
   frame=requestAnimationFrame(render);
   if(document.hidden)return;
   const dt=Math.min(.05,(now-prevTime)/1000);
-  if(dt<.025)return;
+  if(dt<.014||gallery.open)return;
   if(reduce.matches&&!redraw&&rotation===0&&targetSpread===spread)return;
   redraw=false;
   prevTime=now;if(!reduce.matches){clock+=dt;angle+=dt*(.075+spread*.16)}
   angle+=rotation;rotation=0;
-  const follow=reduce.matches?1:1-Math.exp(-dt*20);
-  spread+=(targetSpread-spread)*follow;
+  // Keep the burst and the photo landing on a common timeline.
+ const gap=targetSpread-spread;
+ spread+=reduce.matches?gap:Math.sign(gap)*Math.min(Math.abs(gap),Math.min(dt,.033)*(start?2.5:2.05));
+
   if(Math.abs(spread-targetSpread)<.001)spread=targetSpread;
   const openH=Math.min(height*.68,width*1.42);
   cx=coverX+(width*.5-coverX)*spread;
